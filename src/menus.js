@@ -1,12 +1,12 @@
 // 三种右键菜单的内容:标签页、收藏/固定项、空间。
 
-import { addItemFromTab, backToItem, closeItemTab, duplicateItem, editItem, moveItem, moveItems, moveItemsToSpace, moveItemToSpace, removeItem, removeItems, savePageAsItem, syncItemToTab } from './items.js';
+import { addItemFromTab, backToItem, duplicateItem, editItem, moveItem, moveItems, moveItemsToSpace, moveItemToSpace, removeItem, removeItems, savePageAsItem, syncItemToTab } from './items.js';
 import { buildTree, canDiscard, durationParts, isAway, isFolder, isUnloaded, LEAF_CHOICES, pinnedItems, splitPartners, toMarkdown, TRAIL_SIZE } from './logic.js';
 import { closeFolderTabs, createFolder, deleteFolder, findFolder, moveToFolder, renameFolder, toggleFolderNoHistory } from './folders.js';
 import { render } from './render.js';
 import { deleteSpace, editSpace, switchSpace, toggleNoHistory } from './spaces.js';
 import { activeSpace, bind, findItem, itemByTab, leafHours, listedTabs, selectedIds, setTabParent, state, tabAlias, tabParent, tabSpace, tabs, trailCount, visibleTabs, windowId } from './store.js';
-import { canSplit, closeTab, closeWithUndo, discardTabs, editTabAlias, inSplit, moveTabToSpace, pairable, reverseSplit, splitTabs, toggleAutoDiscard, unsplitTabs } from './tabs.js';
+import { canSplit, closeWithUndo, discardTabs, editTabAlias, inSplit, moveTabToSpace, pairable, reverseSplit, splitTabs, toggleAutoDiscard, unsplitTabs } from './tabs.js';
 import { $, faviconFor, h, icon } from './dom.js';
 import { formatDuration, LANGS, langPref, t } from './i18n.js';
 import { lastSessionCount, restoreLastSession } from './restore.js';
@@ -105,8 +105,6 @@ function selectionMenu(e, list) {
           await switchSpace(s.id, list[0].id);
         },
       })),
-    '-',
-    { icon: 'close', label: t('close'), run: () => closeWithUndo(list, t('closedTabs', { n })) },
   ]);
 }
 
@@ -147,8 +145,8 @@ export function tabMenu(e, tab) {
     ...state.spaces
       .filter((s) => s.id !== state.activeSpaceId)
       .map((s) => ({ icon: 'dot', color: s.color, label: t('moveToSpace', { name: s.name }), run: () => moveTabToSpace(tab.id, s.id).then(() => switchSpace(s.id, tab.id)) })),
+    // 关闭用行上的 ✕、中键或 Delete,菜单里只放行上做不到的「关闭下方标签页」
     '-',
-    { icon: 'close', label: t('close'), run: () => closeTab(tab) },
     below.length > 0 && { icon: 'closeBelow', label: t('closeBelow'), danger: true, run: () => closeWithUndo(below, t('closedTabs', { n: below.length })) },
   ]);
 }
@@ -171,7 +169,6 @@ export function itemMenu(e, { item, kind, space, folder }) {
     away && { icon: 'pin', label: t('pinTab'), title: t('pinTabTip'), run: () => savePageAsItem(tab, 'pin') },
     away && { icon: 'swap', label: kind === 'fav' ? t('replaceFavUrl') : t('replacePinUrl'), run: () => syncItemToTab(item.id, tab) },
     '-',
-    bind.has(item.id) && { icon: 'minus', label: t('close'), run: () => closeItemTab(item) },
     ...memoryItems(tab),
     // 移动:和当前标签页拆分、反转视图、取消拆分视图、收藏和固定标签之间、文件夹进出、移到别的空间
     '-',
@@ -217,8 +214,6 @@ export function pinSelectionMenu(e, ids) {
       .map((s) => ({ icon: 'dot', color: s.color, label: t('moveToSpace', { name: s.name }), run: () => moveItemsToSpace(ids, s.id).then(() => switchSpace(s.id)) })),
     { icon: 'folderPlus', label: t('newFolderWithItem'), run: () => createFolder(ids) },
     '-',
-    // 只关它们的标签页,固定标签还在;一个都没开着时置灰
-    { icon: 'minus', label: t('close'), disabled: !open.length, title: open.length ? null : t('nothingToClose'), run: () => hits.forEach(({ item }) => closeItemTab(item)) },
     { icon: 'unpin', label: t('unpin'), danger: true, run: () => removeItems(ids, false) },
   ]);
 }

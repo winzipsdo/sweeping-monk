@@ -136,7 +136,7 @@ export function bindKeys() {
       return move(dir, e.repeat);
     }
     const el = current();
-    // 多选了几个标签页(Shift/⌘ 点击):Delete 把选中的一起关掉,和右键菜单里的「关闭」一样可以撤销。
+    // 多选了几个标签页(Shift/⌘ 点击):Delete 把选中的一起关掉,可以撤销。
     // 键盘选中框在别的项上时还是只关那一项
     if (e.key === 'Delete' || e.key === 'Backspace') {
       const picked = selectedIds();
