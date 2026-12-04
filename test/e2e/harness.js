@@ -109,15 +109,34 @@ export function e2e(fn) {
       const { id: extId } = await b.send('Extensions.loadUnpacked', { path: EXT });
       t.extId = extId;
       await sleep(800);
-      // 后台的报错也收集起来
-      const { targetInfos } = await b.send('Target.getTargets');
-      const sw = targetInfos.find((x) => x.type === 'service_worker' && x.url.startsWith(`chrome-extension://${extId}/`));
-      if (sw) {
-        const { sessionId } = await b.send('Target.attachToTarget', { targetId: sw.targetId, flatten: true });
-        await b.send('Runtime.enable', {}, sessionId);
-        t.bg = evaluator(b.send, sessionId);
-      }
+      await t.attachWorker();
       return t.openPanel({ width, newWindow });
+    },
+
+    // 连上后台(service worker):t.bg 在后台里执行代码,后台的报错也收集起来。返回 false = 后台没在运行
+    async attachWorker() {
+      const { targetInfos } = await browser.send('Target.getTargets');
+      const sw = targetInfos.find((x) => x.type === 'service_worker' && x.url.startsWith(`chrome-extension://${t.extId}/`));
+      if (!sw) return false;
+      const { sessionId } = await browser.send('Target.attachToTarget', { targetId: sw.targetId, flatten: true });
+      await browser.send('Runtime.enable', {}, sessionId);
+      t.bg = evaluator(browser.send, sessionId);
+      return true;
+    },
+
+    // 停掉后台,模拟它空闲约 30 秒后被浏览器停掉:全局变量都没了,下一个事件会把它重新唤醒。
+    // p 是侧边栏页面(要从一个页面发调试命令);停掉后 t.bg 不能用了,唤醒后要再 attachWorker
+    async stopWorker(p) {
+      await browser.send('ServiceWorker.enable', {}, p.sessionId);
+      await browser.send('ServiceWorker.stopAllWorkers', {}, p.sessionId);
+      await browser.send('ServiceWorker.disable', {}, p.sessionId);
+      t.bg = null;
+      for (let i = 0; i < 25; i++) {
+        const { targetInfos } = await browser.send('Target.getTargets');
+        if (!targetInfos.some((x) => x.type === 'service_worker' && x.url.startsWith(`chrome-extension://${t.extId}/`))) return;
+        await sleep(200);
+      }
+      throw new Error('后台没有停下来');
     },
 
     // 在新标签页里打开侧边栏页面(真正的侧边栏没法用调试协议打开,页面是同一个)。
@@ -219,7 +238,7 @@ function panelTools(b, sessionId, targetId, url) {
       await p.clickAt(sel, button, mods);
     },
     // 右键菜单里的各项文字;菜单没开时是 null
-    labels: () => ev(`return document.querySelector('#menu').hidden ? null : [...document.querySelectorAll('#menu button')].map((b) => b.textContent)`),
+    labels: () => ev(`return document.querySelector('#menu').matches(':popover-open') ? [...document.querySelectorAll('#menu button')].map((b) => b.textContent) : null`),
     async clickLabel(label) {
       const r = await ev(`const b = [...document.querySelectorAll('#menu button')].find((b) => b.textContent === ${JSON.stringify(label)}); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.left + 30, y: r.top + r.height / 2 }`);
       if (!r) return false;

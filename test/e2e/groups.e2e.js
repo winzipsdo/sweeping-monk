@@ -76,5 +76,18 @@ e2e(async (t) => {
   s = await strip();
   console.log('  ', s);
   t.check('别人的分组到最后还在', s.endsWith('M1{Mine} M2{Mine}'), s);
+
+  // 后台空闲约 30 秒会被浏览器停掉,内存里的东西全没了;之后用户在标签栏里拖动,唤醒的是一个新的后台。
+  // 以前「上次同步时在哪个空间」记在内存里,新后台认不出是用户拖的,会把它拆出来放回原来的空间
+  await p.settle();
+  await t.bg(`globalThis.__beforeStop = 1`);
+  await t.stopWorker(p);
+  await p.ev(`await chrome.tabs.group({ tabIds: [${ids.G1}], groupId: ${workGroup} })`);
+  await p.settle();
+  const woke = await t.attachWorker();
+  t.check('后台确实停过、又被唤醒了', woke && (await t.bg(`return globalThis.__beforeStop ?? null`)) === null);
+  s = await strip();
+  console.log('  ', s);
+  t.check('后台停过之后拖进「工作」的分组,也是移到「工作」,不会被弹回去', (await space(ids.G1)) === work && s.includes('G1{工作}'), { space: await space(ids.G1), s });
   t.check('整个过程没有报错', t.errors.length === 0, t.errors);
 });

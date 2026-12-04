@@ -5,10 +5,11 @@ import { e2e, sleep } from './harness.js';
 e2e(async (t) => {
   const p = await t.start();
   const media = (panel, scheme) => panel.b.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] }, panel.sessionId);
-  // 底色:浅色是 #fbfbfc,深色是 #1d1e22(sidepanel.css 的 --base)
-  const look = (panel) => panel.ev(`return { attr: document.documentElement.dataset.theme ?? null, base: getComputedStyle(document.documentElement).getPropertyValue('--base').trim(), scheme: getComputedStyle(document.documentElement).colorScheme }`);
-  const LIGHT = '#fbfbfc';
-  const DARK = '#1d1e22';
+  // 底色:浅色是 #fbfbfc,深色是 #1d1e22(sidepanel.css 的 --base,写成 light-dark(),变量本身读出来是原样的文字,
+  // 要看用它的 <html> 背景实际算成了哪个)
+  const look = (panel) => panel.ev(`const cs = getComputedStyle(document.documentElement); return { attr: document.documentElement.dataset.theme ?? null, base: cs.backgroundColor, scheme: cs.colorScheme }`);
+  const LIGHT = 'rgb(251, 251, 252)';
+  const DARK = 'rgb(29, 30, 34)';
   const [APPEARANCE, AUTO, LIGHT_LABEL, DARK_LABEL] = await Promise.all(['appearance', 'themeAuto', 'themeLight', 'themeDark'].map((k) => p.text(k)));
   const openSettings = async (panel) => {
     await panel.clickAt('#spaces .space-dot.settings');
@@ -16,12 +17,12 @@ e2e(async (t) => {
   };
   // 点「外观」那一行里的某个选项
   const pick = async (panel, label) => {
-    const r = await panel.ev(`const el = [...document.querySelectorAll('#menu .theme-pick .opts i')].find((x) => x.textContent === ${JSON.stringify(label)}); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }`);
+    const r = await panel.ev(`const el = [...document.querySelectorAll('#menu .theme-pick .opts button')].find((x) => x.textContent === ${JSON.stringify(label)}); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }`);
     if (!r) throw new Error('菜单里没有 ' + label);
     for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await panel.b.send('Input.dispatchMouseEvent', { type, x: r.x, y: r.y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 }, panel.sessionId);
     await sleep(500);
   };
-  const on = (panel) => panel.ev(`return document.querySelector('#menu .theme-pick .opts i.on')?.textContent ?? null`);
+  const on = (panel) => panel.ev(`return document.querySelector('#menu .theme-pick .opts button.on')?.textContent ?? null`);
 
   await media(p, 'light');
   await sleep(300);
@@ -37,7 +38,7 @@ e2e(async (t) => {
   await pick(p, LIGHT_LABEL);
   s = await look(p);
   t.check('选浅色:系统是深色也用浅色', s.attr === 'light' && s.base === LIGHT && s.scheme === 'light', s);
-  t.check('菜单没关,选中的换成「浅色」', (await on(p)) === LIGHT_LABEL && !(await p.ev(`return document.querySelector('#menu').hidden`)), await on(p));
+  t.check('菜单没关,选中的换成「浅色」', (await on(p)) === LIGHT_LABEL && (await p.ev(`return document.querySelector('#menu').matches(':popover-open')`)), await on(p));
   t.check('存下来了', (await p.ev(`return (await chrome.storage.local.get('theme')).theme`)) === 'light');
 
   // 另一个窗口的侧边栏

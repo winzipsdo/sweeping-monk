@@ -4,7 +4,7 @@ import { $, FALLBACK_ICON } from './dom.js';
 import { bindDrag } from './drag.js';
 import { bindKeys } from './keys.js';
 import { backToItem, closeItemTab, openItem, removeItem, toggleItemMute } from './items.js';
-import { folderMenu, itemMenu, pinSelectionMenu, spaceMenu, tabMenu } from './menus.js';
+import { folderMenu, itemMenu, pinSelectionMenu, recentMenu, settingsMenu, spaceMenu, tabMenu } from './menus.js';
 import { moveToFolder, toggleFolder } from './folders.js';
 import { applyStaticText, setLangPref, t } from './i18n.js';
 import { splitPartners } from './logic.js';
@@ -18,7 +18,7 @@ import { activeSpace, applySession, bind, findItem, followSpace, normalize, pinP
 import { closeTab, discardTabs, endSearch, submitSearch, tidyTabs } from './tabs.js';
 import { applyFont } from './font.js';
 import { applyTheme } from './theme.js';
-import { closeSearch, hideMenu, isMenuOwner, openSearch, pushUndo, setMenuTarget, toggleMenuFrom, undo } from './ui.js';
+import { bindMenu, bindToast, closeSearch, hideMenu, menuButton, menuOpen, openSearch, pushUndo, setMenuTarget, undo } from './ui.js';
 
 const tabOf = (el) => tabs.find((t) => t.id === +el.dataset.id);
 
@@ -195,10 +195,10 @@ function bindMenus(scroll) {
       itemMenu(e, hit);
     }
   });
-  // 点在菜单外面就关;打开它的那个按钮除外,由按钮自己切换开关(见 ui.js 的 toggleMenuFrom)
-  document.addEventListener('mousedown', (e) => {
-    if (!e.target.closest('#menu') && !isMenuOwner(e.target)) hideMenu();
-  });
+  // 点在菜单外面、按 Esc 就关由浏览器做(popover);右下角设置、左下角最近关闭这两个按钮打开的菜单
+  bindMenu();
+  menuButton('#spaces .space-dot.recent', recentMenu);
+  menuButton('#spaces .space-dot.settings', settingsMenu);
   window.addEventListener('blur', hideMenu);
   scroll.addEventListener('scroll', hideMenu);
   // 列表滚动了:滚上去的内容在顶端渐渐淡掉(样式见 sidepanel.css 的 body.scrolled)
@@ -219,16 +219,14 @@ function bindControls() {
     if (dot) switchSpace(dot.dataset.space);
   });
   // 右上角的三个点:菜单固定贴在按钮下方、右对齐,不跟着鼠标点的位置走(和右下角的设置按钮一样)
-  // 菜单开着时再点一次就关上
-  $('#space-menu').addEventListener('click', (e) => {
-    const anchor = e.currentTarget.getBoundingClientRect();
-    toggleMenuFrom('#space-menu', () => {
-      spaceMenu(e, state.activeSpaceId);
-      const menu = $('#menu');
-      menu.dataset.from = 'space';
-      menu.style.left = Math.max(4, anchor.right - menu.offsetWidth) + 'px';
-      menu.style.top = Math.min(anchor.bottom + 6, Math.max(4, innerHeight - menu.offsetHeight - 4)) + 'px';
-    });
+  // 菜单开着时再点一次就关上(见 ui.js 的 menuButton)
+  menuButton('#space-menu', (btn) => {
+    const anchor = btn.getBoundingClientRect();
+    spaceMenu({ clientX: anchor.left, clientY: anchor.bottom, preventDefault() {} }, state.activeSpaceId);
+    const menu = $('#menu');
+    menu.dataset.from = 'space';
+    menu.style.left = Math.max(4, anchor.right - menu.offsetWidth) + 'px';
+    menu.style.top = Math.min(anchor.bottom + 6, Math.max(4, innerHeight - menu.offsetHeight - 4)) + 'px';
   });
   // 点空间名(或旁边的小箭头、折叠时的数量)折叠/展开这个空间的固定标签
   $('#pins-toggle-area').addEventListener('click', () => {
@@ -275,9 +273,9 @@ function bindSearch() {
 
 function bindKeyboard() {
   // Ctrl/Cmd+Z 撤销最近一次操作;在输入框里时留给文字编辑自己的撤销
-  // Esc 取消多选:只留当前标签页
+  // Esc 取消多选:只留当前标签页。菜单开着时 Esc 只关菜单(浏览器做),多选留着
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || e.target.closest?.('input, textarea, dialog') || $('#dlg').open) return;
+    if (e.key !== 'Escape' || e.target.closest?.('input, textarea, dialog, #menu') || $('#dlg').open || menuOpen()) return;
     clearSelection();
   });
   // 点空白的地方也取消多选(行、按钮、输入框、菜单、对话框上的点击不算)
@@ -388,6 +386,7 @@ export function bindEvents() {
   // 收藏夹在滚动区外面(顶部),行上的点击在整个页面上接
   bindRows(document.body);
   bindLeaves($('#tabs'));
+  bindToast();
   bindMenus(scroll);
   bindControls();
   bindSearch();

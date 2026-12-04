@@ -6,6 +6,10 @@
 
 export const FONTS = ['default', 'kai'];
 export const FONT_URL = 'https://winzipsdo.github.io/sweeping-monk/assets/fonts/TsangerJinKai02-W04.woff2';
+// 这个字体文件的 SHA-384(和 <script integrity> 一样的写法)。下到的对不上就不用:主页被人改了、文件被换了都不会装进侧边栏。
+// 主页上的字体文件换了,这里要跟着改:openssl dgst -sha384 -binary <文件> | base64。
+// 联网只能连主页这一处,见 manifest.json 的 content_security_policy(connect-src)
+export const FONT_SHA384 = 'sha384-MVzn+LkljTPU/59m0ieX9to5n//e6Bb5f7QcklDCnpwoJANStkfudhNAXr6H6eK1';
 const FAMILY = 'Monk Kai';
 const CACHE = 'fonts';
 export let fontPref = 'default';
@@ -16,9 +20,11 @@ const cached = async () => (await caches.open(CACHE)).match(FONT_URL);
 export const hasFont = () => cached().then(Boolean, () => false);
 
 // 下载字体存到本机。onProgress(0..1) 报进度(服务器没说总大小时是 null)。
-// 下到的不是字体(半截的、被换成了别的页面)会在这里报错,不存
+// 下到的不是这个字体(半截的、被换成了别的页面或别的文件)会在这里报错,不存。
+// 不用 fetch 的 integrity:那样要等整个文件下完才能读,进度就报不出来了,所以下完自己算哈希比对。
+// 不带 cookie,也不告诉主页是从哪来的
 export async function downloadFont(onProgress) {
-  const res = await fetch(FONT_URL);
+  const res = await fetch(FONT_URL, { credentials: 'omit', referrerPolicy: 'no-referrer' });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const total = +res.headers.get('content-length') || 0;
   const reader = res.body.getReader();
@@ -32,7 +38,10 @@ export async function downloadFont(onProgress) {
     onProgress?.(total ? Math.min(1, got / total) : null);
   }
   const blob = new Blob(chunks, { type: 'font/woff2' });
-  await new FontFace(FAMILY, await blob.arrayBuffer()).load();
+  const buf = await blob.arrayBuffer();
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-384', buf));
+  if ('sha384-' + btoa(String.fromCharCode(...hash)) !== FONT_SHA384) throw new Error('字体文件的哈希对不上');
+  await new FontFace(FAMILY, buf).load();
   await (await caches.open(CACHE)).put(FONT_URL, new Response(blob, { headers: { 'content-type': 'font/woff2' } }));
 }
 

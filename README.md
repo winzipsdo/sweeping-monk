@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) | English | [Website and live demo](https://winzipsdo.github.io/sweeping-monk/en/)
 
-[![Latest release](https://img.shields.io/github/v/release/winzipsdo/sweeping-monk?color=9a5a34)](https://github.com/winzipsdo/sweeping-monk/releases/latest) ![Chrome 116+](https://img.shields.io/badge/Chrome-116%2B-4285f4?logo=googlechrome&logoColor=white) ![Zero dependencies](https://img.shields.io/badge/dependencies-0-4fae6e) [![MIT](https://img.shields.io/badge/license-MIT-c98a3a)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/winzipsdo/sweeping-monk?color=9a5a34)](https://github.com/winzipsdo/sweeping-monk/releases/latest) ![Chrome 155+](https://img.shields.io/badge/Chrome-155%2B-4285f4?logo=googlechrome&logoColor=white) ![Zero dependencies](https://img.shields.io/badge/dependencies-0-4fae6e) [![MIT](https://img.shields.io/badge/license-MIT-c98a3a)](LICENSE)
 
 **Sweep the tabs, settle the mind.** Arc-style vertical tabs for Chrome: stacked in the side panel, split into spaces, and kept in two-way sync with Chrome's own tab strip. Plain JS/CSS, your data stays local.
 
@@ -62,7 +62,7 @@ Installing from source is the recommended way: Sweeping Monk has zero dependenci
 2. Open `chrome://extensions`, turn on Developer mode (top right), click "Load unpacked" and choose the repository folder.
 3. Click the toolbar icon, or press `Alt+S` (`⌥ Option+S` on Mac), to toggle the sidebar.
 
-Requires Chrome 116 or later.
+Requires Chrome 155 or later.
 
 **Coming from Sidearc**: after the repository rename, `git pull` keeps working (GitHub redirects the old URL); you can also switch to the new one with `git remote set-url origin https://github.com/winzipsdo/sweeping-monk.git`. **Don't rename your local folder**: Chrome tells unpacked extensions apart by their folder path, so a new path counts as a different extension and your spaces and favorites won't show up.
 
@@ -95,18 +95,17 @@ The sidebar shortcut can be changed at `chrome://extensions/shortcuts`.
 
 ## Permissions and privacy
 
-Sweeping Monk collects and uploads nothing. Spaces, favorites, pinned tabs and aliases are stored locally and removed when you uninstall. The only time it goes online is when you switch the font to JinKai in settings: it downloads the font file once from the homepage. See the [privacy policy](PRIVACY.md).
+Sweeping Monk collects and uploads nothing. Spaces, favorites, pinned tabs and aliases are stored locally and removed when you uninstall. Apart from loading site icons, the only time it goes online is when you switch the font to JinKai in settings: it downloads the font file once from the homepage. See the [privacy policy](PRIVACY.md).
 
 | Permission | Used for |
 | --- | --- |
 | `sidePanel` | The whole interface lives in the side panel. |
 | `tabs` | Listing tabs (title, URL, icon) and switching, moving, closing and opening them. |
 | `storage` | Saving spaces, favorites, pinned tabs, aliases and tab state for restoring after a restart. |
-| `favicon` | Showing site icons for favorites and pinned tabs. |
+| `favicon` | Showing site icons from Chrome's local icon cache for favorites, pinned tabs, history results, Recently closed and tabs without an icon of their own. |
 | `search` | Searching with your default engine from the search box. |
-| `clipboardWrite` | "Copy link address" and "Copy as Markdown". The clipboard is never read. |
-| `sessions` | Restoring closed tabs on undo. |
-| `history` | Listing matching pages from the last 30 days when you search, deleting one with ×, and removing the pages just visited from no-history spaces and folders. Read locally, never sent anywhere. |
+| `sessions` | Restoring closed tabs on undo, and listing recently closed tabs under Recently closed (bottom left) to reopen them. |
+| `history` | Listing matching pages from the last 30 days when you search, deleting one with ×, and removing the pages just visited from no-history spaces and folders; turning no-history on also removes the pages open there right away. Removal is by URL, so all past visits to that URL go too. Read locally, never sent anywhere. |
 | `webNavigation` | Telling whether a new tab was opened from a link on a page (child tabs) and whether its address is already open (no duplicate tabs). |
 | `tabGroups` | Showing each space as a tab group in Chrome's tab strip and collapsing the other spaces. |
 

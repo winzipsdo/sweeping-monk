@@ -4,10 +4,11 @@
   "description": "__MSG_description__",
   "default_locale": "en",
   "version": "1.10.0",
-  "minimum_chrome_version": "116",
-  "permissions": ["sidePanel", "tabs", "storage", "favicon", "search", "clipboardWrite", "sessions", "history", "webNavigation", "tabGroups"],
+  "minimum_chrome_version": "155",
+  "permissions": ["sidePanel", "tabs", "storage", "favicon", "search", "sessions", "history", "webNavigation", "tabGroups"],
   "background": { "service_worker": "background.js", "type": "module" },
   "side_panel": { "default_path": "sidepanel.html" },
+  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' https://winzipsdo.github.io" },
   "action": {
     "default_title": "__MSG_toggleSidebar__",
     "default_icon": { "16": "icons/16.png", "32": "icons/32.png" }

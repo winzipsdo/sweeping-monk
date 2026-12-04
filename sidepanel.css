@@ -1,51 +1,33 @@
 :root {
   color-scheme: light dark;
   --accent: #6b7cff;
+  /* 浅色和深色写在一起:light-dark(浅色的值, 深色的值),用哪个由 color-scheme 决定。
+     默认跟随系统;设置菜单里固定成浅色或深色时,下面的 <html data-theme> 改的就是 color-scheme(见 src/theme.js) */
   /* 侧边栏刚打开、还没染上主题色时的底色,接近 Chrome 侧边栏自己的颜色 */
-  --base: #fbfbfc;
+  --base: light-dark(#fbfbfc, #1d1e22);
   /* 整个界面的颜色都由空间主题色 --accent 调出来 */
-  --bg1: color-mix(in oklch, var(--accent) 26%, #fff);
-  --bg2: color-mix(in oklch, var(--accent) 13%, #f7f7f9);
-  --fg: color-mix(in oklch, var(--accent) 22%, #14151a);
+  --bg1: light-dark(color-mix(in oklch, var(--accent) 26%, #fff), color-mix(in oklch, var(--accent) 24%, #17181c));
+  --bg2: light-dark(color-mix(in oklch, var(--accent) 13%, #f7f7f9), color-mix(in oklch, var(--accent) 9%, #131417));
+  --fg: light-dark(color-mix(in oklch, var(--accent) 22%, #14151a), color-mix(in oklch, var(--accent) 12%, #f2f3f7));
   --fg-2: color-mix(in srgb, var(--fg) 62%, transparent);
   --fg-3: color-mix(in srgb, var(--fg) 38%, transparent);
   --fill: color-mix(in srgb, var(--fg) 6%, transparent);
   --fill-hover: color-mix(in srgb, var(--fg) 10%, transparent);
   --line: color-mix(in srgb, var(--fg) 11%, transparent);
-  --card: rgba(255, 255, 255, 0.92);
-  --card-soft: rgba(255, 255, 255, 0.5);
-  --pop: rgba(255, 255, 255, 0.88);
-  --shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.08), 0 3px 8px rgba(0, 0, 0, 0.05);
-  --pop-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 10px 32px rgba(0, 0, 0, 0.18);
-}
-/* 深色:跟随系统,或者在设置菜单里固定成浅色、深色(<html data-theme>,见 src/theme.js)。
-   下面两处的变量要一样(test/theme.test.js 会检查):CSS 没法让一组变量同时听媒体查询和属性的 */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --base: #1d1e22;
-    --bg1: color-mix(in oklch, var(--accent) 24%, #17181c);
-    --bg2: color-mix(in oklch, var(--accent) 9%, #131417);
-    --fg: color-mix(in oklch, var(--accent) 12%, #f2f3f7);
-    --card: rgba(255, 255, 255, 0.17);
-    --card-soft: rgba(255, 255, 255, 0.08);
-    --pop: rgba(38, 39, 46, 0.9);
-    --shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 1px 3px rgba(0, 0, 0, 0.35);
-    --pop-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 12px 36px rgba(0, 0, 0, 0.55);
-  }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --base: #1d1e22;
-  --bg1: color-mix(in oklch, var(--accent) 24%, #17181c);
-  --bg2: color-mix(in oklch, var(--accent) 9%, #131417);
-  --fg: color-mix(in oklch, var(--accent) 12%, #f2f3f7);
-  --card: rgba(255, 255, 255, 0.17);
-  --card-soft: rgba(255, 255, 255, 0.08);
-  --pop: rgba(38, 39, 46, 0.9);
-  --shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 1px 3px rgba(0, 0, 0, 0.35);
-  --pop-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 12px 36px rgba(0, 0, 0, 0.55);
+  --card: light-dark(rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.17));
+  --card-soft: light-dark(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.08));
+  --pop: light-dark(rgba(255, 255, 255, 0.88), rgba(38, 39, 46, 0.9));
+  /* 主题色本身在浅色底上太浅、在深色的卡片上太暗,直接当文字只有 2:1 左右。当文字、图标、焦点环时用 --accent-ink:
+     往 --fg 那边混一半多(浅色里就调深、深色里就调亮);当底色、上面放白字时用 --accent-strong:压暗三成。
+     8 个空间色的对比度见 test/theme.test.js */
+  --accent-ink: color-mix(in oklab, var(--accent) 45%, var(--fg));
+  --accent-strong: color-mix(in oklab, var(--accent) 70%, #000);
+  /* 阴影的层数和大小深浅色不一样:每层的颜色各用一个 light-dark(),这一边用不上的层是透明的 */
+  --shadow: 0 0 0 0.5px light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.1)), 0 1px 2px light-dark(rgba(0, 0, 0, 0.08), transparent), 0 3px 8px light-dark(rgba(0, 0, 0, 0.05), transparent), 0 1px 3px light-dark(transparent, rgba(0, 0, 0, 0.35));
+  --pop-shadow: 0 0 0 0.5px light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.14)), 0 10px 32px light-dark(rgba(0, 0, 0, 0.18), transparent), 0 12px 36px light-dark(transparent, rgba(0, 0, 0, 0.55));
 }
 :root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 /* 设置里把字体换成了仓耳今楷(见 src/font.js):字体装好了才有这个属性。楷体看着比黑体小一圈,字号大 1px */
 :root[data-font="kai"] body { font-family: "Monk Kai", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Microsoft YaHei UI", "PingFang SC", sans-serif; font-size: 14px; }
 
@@ -80,7 +62,9 @@ body:not(.shown) > header, body:not(.shown) #scroll, body:not(.shown) #spaces { 
 #spaces { transition-delay: 0.16s; }
 @media (prefers-reduced-motion: reduce) { body::before, body > header, #scroll, #spaces { transition: none; } }
 button { font: inherit; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; }
-button:focus-visible, .row:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* 看不见、只给读屏软件的内容(比如提示条的播报,见 sidepanel.html 的 #announce) */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+button:focus-visible, .row:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
 .i { display: grid; place-items: center; }
 svg { display: block; }
 
@@ -114,8 +98,8 @@ body:not(.searching) .search { height: 0; opacity: 0; overflow: hidden; pointer-
 .search:hover { background: var(--fill-hover); }
 .search:focus-within {
   background: var(--card);
-  color: var(--accent);
-  box-shadow: var(--shadow), 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--accent-ink);
+  box-shadow: var(--shadow), 0 0 0 2px var(--accent-ink);
 }
 #search {
   flex: 1;
@@ -208,6 +192,8 @@ body:not(.settled) #scroll { scrollbar-color: transparent transparent; }
   color: var(--fg-2);
 }
 .tile .tile-close svg { width: 10px; height: 10px; }
+/* 小圆钮画出来 18px,点击区用透明的 ::before 扩到 24px */
+.tile :is(.tile-close, .tile-sound)::before { content: ''; position: absolute; inset: -3px; border-radius: 50%; }
 .tile:hover .tile-close { display: grid; }
 .tile:hover .tile-sound { display: none; }
 .tile .tile-close:hover { color: var(--fg); background: var(--card); box-shadow: var(--shadow), 0 0 0 1px var(--line); }
@@ -227,7 +213,7 @@ body:not(.settled) #scroll { scrollbar-color: transparent transparent; }
 }
 .tile .tile-sound svg { width: 11px; height: 11px; }
 /* 收藏点进了别的页面:关闭按钮换成主题色的「回到收藏地址」,和固定标签的回家按钮一样 */
-.tile .tile-close.back { color: var(--accent); }
+.tile .tile-close.back { color: var(--accent-ink); }
 .tile .tile-close.back svg { width: 11px; height: 11px; }
 .tile .tile-sound:hover { color: var(--fg); }
 /* 正在发出声音:喇叭变成主题色,两道声波一前一后闪动,让人注意到是哪个标签页在响 */
@@ -356,7 +342,7 @@ body:not(.settled) #scroll { scrollbar-color: transparent transparent; }
   height: 24px;
   padding: 0 10px;
   border-radius: 7px;
-  color: var(--accent);
+  color: var(--accent-ink);
   font-weight: 600;
 }
 #restore-bar .restore:hover { background: var(--fill-hover); }
@@ -397,7 +383,7 @@ body:not(.drag-on) #pins.pins-collapsed > .row.active { --depth: 0 !important; }
 .space-head span { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .space-head .ghost { margin-left: auto; }
 .space-head .ghost + .ghost { margin-left: 0; }
-body.searching #search-toggle { color: var(--accent); }
+body.searching #search-toggle { color: var(--accent-ink); }
 /* 放大镜不常用,和右下角的设置按钮一样平时藏起来:鼠标移到顶部(或用键盘选中、搜索框展开着)时才渐显 */
 #search-toggle { opacity: 0; transition: background 0.15s, color 0.15s, opacity 0.2s; }
 header:hover #search-toggle, #search-toggle:focus-visible, body.searching #search-toggle { opacity: 1; }
@@ -439,7 +425,7 @@ header:hover #search-toggle, #search-toggle:focus-visible, body.searching #searc
 }
 .ghost:hover { background: var(--fill-hover); color: var(--fg); }
 /* 空间菜单开着时,三个点保持按下的样子,看得出菜单是从它出来的 */
-body:has(#menu[data-from='space']:not([hidden])) #space-menu { background: var(--fill-hover); color: var(--fg); }
+body:has(#menu[data-from='space']:popover-open) #space-menu { background: var(--fill-hover); color: var(--fg); }
 
 /* 行 */
 .list { display: flex; flex-direction: column; gap: 2px; min-height: 8px; border-radius: 11px; }
@@ -485,7 +471,7 @@ body:has(#menu[data-from='space']:not([hidden])) #space-menu { background: var(-
 .row.menu-target:not(.active), .tile.menu-target:not(.active), #spaces .space-dot.menu-target { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .row.active.menu-target, .tile.active.menu-target { background: color-mix(in srgb, var(--accent) 14%, var(--card)); }
 /* 多选拖动时的影子:「N 个标签页」,只在拖拽开始的一瞬间放在页面外截图 */
-.drag-ghost { position: fixed; top: -100px; left: 0; padding: 4px 10px; border-radius: 8px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.drag-ghost { position: fixed; top: -100px; left: 0; padding: 4px 10px; border-radius: 8px; background: var(--accent-strong); color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .row .icon { width: 16px; height: 16px; flex: none; border-radius: 4px; }
 .row .title {
   flex: 1;
@@ -587,7 +573,7 @@ body:has(#menu[data-from='space']:not([hidden])) #space-menu { background: var(-
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#pins .row.away .btn.back { color: var(--accent); }
+#pins .row.away .btn.back { color: var(--accent-ink); }
 #pins .row.away .btn.back:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .row.loading .icon { animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.35; transform: scale(0.85); } }
@@ -597,7 +583,7 @@ body:has(#menu[data-from='space']:not([hidden])) #space-menu { background: var(-
 #tabs .row.new { justify-content: center; height: 44px; margin-top: 1px; scroll-margin-bottom: 24px; padding: 0; background: none; color: var(--fg-3); cursor: default; }
 .row.new .i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: color-mix(in srgb, var(--fg) 12%, transparent); cursor: pointer; opacity: 0; transition: background 0.15s, color 0.15s, transform 0.15s, opacity 0.2s; }
 .row.new:hover .i, .row.new.kb-focus .i, .row.new:focus-visible .i { opacity: 1; }
-.row.new .i:hover { background: var(--accent); color: #fff; transform: scale(1.06); }
+.row.new .i:hover { background: var(--accent-strong); color: #fff; transform: scale(1.06); }
 .row.new .i:active { transform: scale(0.96); }
 .row.new.resting .i { opacity: 0; pointer-events: none; } /* 点完先隐去一会儿,见 render.js 的 newTabBelow */
 
@@ -626,6 +612,8 @@ body:has(#menu[data-from='space']:not([hidden])) #space-menu { background: var(-
 @keyframes leaf-shake { 35% { translate: 0 1.5px; } }
 @media (prefers-reduced-motion: reduce) { .row.shaken { animation: none; } }
 .row .btn { position: relative; z-index: 2; }
+/* 按钮画出来 22px,点击区用一层透明的 ::before 扩到 24px(无障碍要求的最小点击区) */
+.row .btn::before { content: ''; position: absolute; inset: -1px; }
 
 /* 足迹:最近离开的几个标签页,左边一道主题色竖条(收藏在底部一道短横线)。每个各自倒计时 10 分钟,
    从两头往中间缩短、同时变淡,最短缩成一个圆点、最淡 20%(fp-life,--fp-age 是负的「已经离开多久」,见 render.js 的 refreshTrail)。
@@ -756,14 +744,14 @@ body:has(#menu[data-from='space']:not([hidden])) #space-menu { background: var(-
   border-radius: 8px;
   border: 1.5px dashed var(--accent);
   background: color-mix(in srgb, var(--accent) 12%, var(--card));
-  color: var(--accent);
+  color: var(--accent-ink);
   font-size: 11.5px;
   font-weight: 600;
   white-space: nowrap;
   pointer-events: none;
 }
 .zone.drop-end { background: color-mix(in srgb, var(--accent) 13%, transparent); }
-.zone.drop-end .hint { border-color: var(--accent); color: var(--accent); }
+.zone.drop-end .hint { border-color: var(--accent); color: var(--accent-ink); }
 
 /* 空间切换 */
 #spaces {
@@ -822,9 +810,10 @@ body:has(#menu[data-from='space']:not([hidden])) #space-menu { background: var(-
   pointer-events: none;
   transition: opacity 0.12s, transform 0.12s;
 }
-.space-dot:hover::after { opacity: 1; transform: translate(-50%, 0); transition-delay: 0.2s; }
+/* 用键盘 Tab 到圆点上也显示 */
+.space-dot:is(:hover, :focus-visible)::after { opacity: 1; transform: translate(-50%, 0); transition-delay: 0.2s; }
 /* 菜单开着时不出提示:点了设置、最近关闭,或右键空间圆点后鼠标没动,提示会和菜单叠在一起 */
-body:has(#menu:not([hidden])) .space-dot::after { opacity: 0; transition-delay: 0s; }
+body:has(#menu:popover-open) .space-dot::after { opacity: 0; transition-delay: 0s; }
 /* 最近关闭:底部这一行的最左边;提示文字靠左对齐,免得超出侧边栏 */
 #spaces { position: relative; }
 #spaces .space-dot.recent { position: absolute; left: 10px; top: 6px; }
@@ -835,11 +824,11 @@ body:has(#menu:not([hidden])) .space-dot::after { opacity: 0; transition-delay: 
 #spaces .space-dot.settings { opacity: 0; transition: background 0.15s, color 0.15s, opacity 0.2s; }
 #spaces:hover .space-dot.settings,
 #spaces .space-dot.settings:focus-visible,
-body:has(#menu[data-from='settings']:not([hidden])) #spaces .space-dot.settings { opacity: 1; }
+body:has(#menu[data-from='settings']:popover-open) #spaces .space-dot.settings { opacity: 1; }
 #spaces .space-dot.settings::after { left: auto; right: 0; transform: translate(0, 3px); }
-#spaces .space-dot.settings:hover::after { transform: translate(0, 0); }
+#spaces .space-dot.settings:is(:hover, :focus-visible)::after { transform: translate(0, 0); }
 #spaces .space-dot.recent::after { left: 0; transform: translate(0, 3px); }
-#spaces .space-dot.recent:hover::after { transform: translate(0, 0); }
+#spaces .space-dot.recent:is(:hover, :focus-visible)::after { transform: translate(0, 0); }
 
 /* 提示条 */
 #toast {
@@ -903,16 +892,20 @@ body:has(#toast:not([hidden])) #locate[data-dir='down'] { bottom: calc(var(--bot
   height: 28px;
   padding: 0 12px;
   border-radius: 8px;
-  color: var(--accent);
+  color: var(--accent-ink);
   font-weight: 600;
 }
 #toast button:hover { background: var(--fill-hover); }
 
-/* 右键菜单:安静的样式,悬停是浅灰底、字和图标不变色。--row 是每一项的高度,设置里的选择条也一样高 */
+/* 右键菜单:安静的样式,悬停是浅灰底、字和图标不变色。--row 是每一项的高度,设置里的选择条也一样高。
+   是 popover(在顶层,不用 z-index):去掉浏览器给 popover 的居中、边框和底色,位置由 ui.js 的 showMenu 算 */
 #menu {
   --row: 28px;
   position: fixed;
-  z-index: 10;
+  inset: auto;
+  margin: 0;
+  border: 0;
+  color: inherit;
   min-width: 172px;
   max-width: min(280px, calc(100vw - 8px));
   /* 侧边栏太矮放不下整个菜单时,菜单内部滚动 */
@@ -923,13 +916,27 @@ body:has(#toast:not([hidden])) #locate[data-dir='down'] { bottom: calc(var(--bot
   background: var(--pop);
   backdrop-filter: blur(24px) saturate(1.6);
   box-shadow: var(--pop-shadow);
-  animation: pop 0.12s ease-out;
+  /* 弹出时淡入、从靠鼠标或按钮的那个角放大一点;关上时淡出,transition-behavior 让它淡完再从顶层拿走。
+     减少动态效果时只淡入淡出,不缩放 */
+  opacity: 0;
+  transition-property: opacity, display, overlay;
+  transition-duration: 0.12s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+#menu:popover-open { opacity: 1; }
+@starting-style { #menu:popover-open { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  #menu { scale: 0.96; transition-property: opacity, scale, display, overlay; }
+  #menu:popover-open { scale: 1; }
+  @starting-style { #menu:popover-open { scale: 0.96; } }
 }
 @keyframes pop { from { opacity: 0; transform: scale(0.96); } }
 /* 贴着按钮弹出的菜单:从靠按钮的那个角放大出来 */
 #menu[data-from='space'] { transform-origin: top right; }
 #menu[data-from='settings'] { transform-origin: bottom right; }
-#menu button {
+/* 菜单项(.item,见 ui.js 的 menuItem);设置里选择条上的小按钮不套这些 */
+#menu .item {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -940,28 +947,30 @@ body:has(#toast:not([hidden])) #locate[data-dir='down'] { bottom: calc(var(--bot
   text-align: left;
   font-weight: 400;
 }
-#menu button > .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#menu button > .note { flex: none; color: var(--fg-3); font-size: 11.5px; font-variant-numeric: tabular-nums; }
-#menu button img.i { border-radius: 3px; }
-#menu button .i { flex: none; width: 16px; height: 16px; color: var(--fg-2); }
-#menu button:hover { background: var(--fill-hover); }
-#menu button.danger .i { color: inherit; }
+#menu .item > .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#menu .item > .note { flex: none; color: var(--fg-3); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+#menu .item img.i { border-radius: 3px; }
+#menu .item .i { flex: none; width: 16px; height: 16px; color: var(--fg-2); }
+#menu .item:hover { background: var(--fill-hover); }
+/* 键盘走到的那一项:和悬停一样的底色,再加一圈焦点框(画在里面,不被菜单的边裁掉) */
+#menu .item:focus-visible { background: var(--fill-hover); outline-offset: -2px; }
+#menu .item.danger .i { color: inherit; }
 #menu .menu-head { padding: 5px 10px 2px 33px; color: var(--fg-3); font-size: 11.5px; font-weight: 600; }
-#menu button.danger { color: #e5484d; }
+#menu .item.danger { color: #e5484d; }
 /* 暂时不能用的项:置灰,悬停也不高亮 */
-#menu button.disabled, #menu button.disabled:hover { background: none; color: var(--fg-3); cursor: default; }
-#menu button.disabled .i, #menu button.disabled:hover .i { color: var(--fg-3); opacity: 0.7; }
+#menu .item.disabled, #menu .item.disabled:hover { background: none; color: var(--fg-3); cursor: default; }
+#menu .item.disabled .i, #menu .item.disabled:hover .i { color: var(--fg-3); opacity: 0.7; }
 /* 跳到别处的入口(比如完整历史记录):文字加粗、图标用正文颜色,和上面的列表项区分开 */
-#menu button.link { font-weight: 600; }
-#menu button.link .i { color: var(--fg); }
+#menu .item.link { font-weight: 600; }
+#menu .item.link .i { color: var(--fg); }
 /* 足迹个数的选择条(见 menus.js 的 trailPicker):和菜单项一样的一行,右边一排小竖条 */
 #menu .trail-pick { display: flex; align-items: center; gap: 9px; height: var(--row); padding: 0 10px 0 8px; }
 #menu .trail-pick > svg { flex: none; width: 16px; height: 16px; color: var(--fg-2); }
 #menu .trail-pick > .label { flex: 1; }
 #menu .trail-pick .bars { display: flex; align-items: center; height: 100%; }
 /* 每根竖条左右留点空,鼠标好点中;亮着的用主题色,越往后越淡(像足迹慢慢变淡) */
-#menu .trail-pick .bars i { display: grid; place-items: center; width: 8px; height: 100%; cursor: pointer; }
-#menu .trail-pick .bars i::before {
+#menu .trail-pick .bars button { display: grid; place-items: center; width: 8px; height: 100%; cursor: pointer; }
+#menu .trail-pick .bars button::before {
   content: "";
   width: 3px;
   height: 14px;
@@ -969,13 +978,13 @@ body:has(#toast:not([hidden])) #locate[data-dir='down'] { bottom: calc(var(--bot
   background: var(--line);
   transition: background 0.12s, opacity 0.12s, transform 0.12s;
 }
-#menu .trail-pick .bars i.on::before { background: var(--accent); opacity: calc(1 - var(--k) * 0.07); }
-#menu .trail-pick .bars i:hover::before { transform: scaleY(1.2); }
+#menu .trail-pick .bars button.on::before { background: var(--accent); opacity: calc(1 - var(--k) * 0.07); }
+#menu .trail-pick .bars button:hover::before { transform: scaleY(1.2); }
 /* 最左边的「不显示」:一个小 ⊘,选中(或鼠标划过预览)时变深,和竖条之间多留一点空 */
-#menu .trail-pick .bars i.off { width: 18px; margin-right: 3px; color: var(--fg-3); opacity: 0.55; transition: opacity 0.12s, color 0.12s; }
-#menu .trail-pick .bars i.off::before { content: none; }
-#menu .trail-pick .bars i.off svg { width: 12px; height: 12px; }
-#menu .trail-pick .bars i.off.on, #menu .trail-pick .bars i.off:hover { color: var(--fg); opacity: 1; }
+#menu .trail-pick .bars button.off { width: 18px; margin-right: 3px; color: var(--fg-3); opacity: 0.55; transition: opacity 0.12s, color 0.12s; }
+#menu .trail-pick .bars button.off::before { content: none; }
+#menu .trail-pick .bars button.off svg { width: 12px; height: 12px; }
+#menu .trail-pick .bars button.off.on, #menu .trail-pick .bars button.off:hover { color: var(--fg); opacity: 1; }
 /* 足迹和落叶两个选择条放在同一个网格里(见 menus.js 的 settingsMenu):图标、名字、选项各占一列,
    两行的选项列一样宽,最左边的 ⊘ 和右边缘都对齐 */
 #menu .picks { display: grid; grid-template-columns: 16px auto auto; grid-auto-rows: var(--row); align-items: center; column-gap: 9px; padding: 0 10px 0 8px; }
@@ -986,15 +995,15 @@ body:has(#toast:not([hidden])) #locate[data-dir='down'] { bottom: calc(var(--bot
 #menu .picks :is(.bars, .opts) > .off + * { margin-left: auto; }
 /* 落叶多久落一片(见 menus.js 的 leafPicker):一排小字选项,选中的用主题色 */
 #menu :is(.leaf-pick, .theme-pick, .font-pick) .opts { display: flex; align-items: center; gap: 1px; height: 100%; }
-#menu :is(.leaf-pick, .theme-pick, .font-pick) .opts i { display: grid; place-items: center; height: 22px; padding: 0 5px; font-variant-numeric: tabular-nums; border-radius: 6px; font-style: normal; font-size: 11px; color: var(--fg-3); white-space: nowrap; cursor: pointer; transition: background 0.12s, color 0.12s; }
-#menu :is(.leaf-pick, .theme-pick, .font-pick) .opts i:hover { background: var(--fill-hover); color: var(--fg); }
-#menu :is(.leaf-pick, .theme-pick, .font-pick) .opts i.on { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font-weight: 600; }
-#menu :is(.leaf-pick, .theme-pick, .font-pick) .opts i.off { width: 18px; padding: 0; margin-right: 3px; opacity: 0.55; }
-#menu :is(.leaf-pick, .theme-pick, .font-pick) .opts i.off.on, #menu :is(.leaf-pick, .theme-pick, .font-pick) .opts i.off:hover { opacity: 1; background: none; color: var(--fg); }
-#menu :is(.leaf-pick, .theme-pick, .font-pick) .opts i.off svg { width: 12px; height: 12px; }
+#menu :is(.leaf-pick, .theme-pick, .font-pick) .opts button { display: grid; place-items: center; height: 22px; padding: 0 5px; font-variant-numeric: tabular-nums; border-radius: 6px; font-style: normal; font-size: 11px; color: var(--fg-3); white-space: nowrap; cursor: pointer; transition: background 0.12s, color 0.12s; }
+#menu :is(.leaf-pick, .theme-pick, .font-pick) .opts button:hover { background: var(--fill-hover); color: var(--fg); }
+#menu :is(.leaf-pick, .theme-pick, .font-pick) .opts button.on { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-ink); font-weight: 600; }
+#menu :is(.leaf-pick, .theme-pick, .font-pick) .opts button.off { width: 18px; padding: 0; margin-right: 3px; opacity: 0.55; }
+#menu :is(.leaf-pick, .theme-pick, .font-pick) .opts button.off.on, #menu :is(.leaf-pick, .theme-pick, .font-pick) .opts button.off:hover { opacity: 1; background: none; color: var(--fg); }
+#menu :is(.leaf-pick, .theme-pick, .font-pick) .opts button.off svg { width: 12px; height: 12px; }
 /* 外观、字体(见 menus.js 的 themePicker、fontPicker):几个选项靠右排;字体正在下载时那一项显示进度,不能再点 */
 #menu :is(.theme-pick, .font-pick) .opts { justify-content: flex-end; }
-#menu .font-pick .opts i.busy { pointer-events: none; color: var(--accent); font-variant-numeric: tabular-nums; }
+#menu .font-pick .opts button.busy { pointer-events: none; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
 #menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 8px; }
 
 /* 对话框 */
@@ -1033,8 +1042,8 @@ dialog input:focus { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%,
 .btns { display: flex; justify-content: flex-end; gap: 8px; }
 .btns button { height: 32px; padding: 0 16px; border-radius: 9px; background: var(--fill); font-weight: 600; }
 .btns button:hover { background: var(--fill-hover); }
-.btns .primary { background: var(--accent); color: #fff; }
-.btns .primary:hover { background: color-mix(in srgb, var(--accent) 88%, #000); }
+.btns .primary { background: var(--accent-strong); color: #fff; }
+.btns .primary:hover { background: color-mix(in srgb, var(--accent-strong) 88%, #000); }
 
 /* 键盘选中框,参考 Switch 主界面:离项一点距离的青蓝色粗边框,在同一种青蓝的亮、暗之间慢慢呼吸,外圈一点淡光。
    动作都收着:移到新的项上,边框直接到位,只从略大一点轻轻落定,不回弹;往走不过去的方向按,项朝那边轻推一下就回来,不来回晃 */
@@ -1077,4 +1086,35 @@ dialog input:focus { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%,
 }
 @media (prefers-reduced-motion: reduce) {
   .kb-focus::after, .kb-pop::after, .kb-bump-left, .kb-bump-right, .kb-bump-up, .kb-bump-down { animation: none; }
+}
+
+/* 高对比:放在最后,同样的选择器要盖过上面的。
+   系统要求「提高对比度」(macOS 的「增强对比度」等):次要文字、细线和滚动条调深 */
+@media (prefers-contrast: more) {
+  :root {
+    --fg-2: color-mix(in srgb, var(--fg) 82%, transparent);
+    --fg-3: color-mix(in srgb, var(--fg) 64%, transparent);
+    --line: color-mix(in srgb, var(--fg) 32%, transparent);
+  }
+  #scroll { scrollbar-color: var(--fg-2) transparent; }
+}
+/* 强制颜色(Windows 的对比度主题):浏览器只留系统那几种颜色,去掉阴影、渐变,底色也换掉。
+   上面只靠阴影或底色表示的状态(当前标签页、多选、右键菜单对着的那一行、拖动的插入线和落点、弹出层的边)都会看不见,
+   这里改用边框和系统的高亮色 Highlight。空间的颜色本身就是信息(圆点、选颜色的色块),保留原色 */
+@media (forced-colors: active) {
+  .row.active:not(:focus-visible), .tile.active:not(:focus-visible) { outline: 2px solid Highlight; outline-offset: -2px; }
+  /* 多选:系统的选中色。要 forced-color-adjust: none,不然浏览器在字后面垫一块 Canvas 色的底,HighlightText 的白字就看不见了 */
+  .row.selected { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .row.selected :is(.title, .alias, .btn) { background: none; color: inherit; }
+  :is(.row, .tile).menu-target:not(:focus-visible), #spaces .space-dot.menu-target { outline: 1px dashed CanvasText; outline-offset: -1px; }
+  :is(.row, .tile):is(.fp, .fp-out)::before { background: GrayText; }
+  .list :is(.drop-before, .drop-after)::after, .grid :is(.drop-before, .drop-after)::after { background: Highlight; }
+  .list :is(.drop-before, .drop-after)::before, .grid :is(.drop-before, .drop-after)::before { border-color: Highlight; background: Canvas; }
+  .list .drop-into, .list .drop-into.active, .zone.drop-end { outline: 2px solid Highlight; outline-offset: -2px; }
+  .space-dot i, .space-head::before, .swatch { forced-color-adjust: none; }
+  .search:focus-within, dialog input:focus { outline: 2px solid Highlight; }
+  .kb-focus::after { border-color: Highlight; }
+  #menu, #toast, #locate, dialog, .space-dot::after { outline: 1px solid CanvasText; }
+  .btns button { outline: 1px solid ButtonText; }
+  #menu :is(.on, [aria-checked="true"], [aria-pressed="true"]) { outline: 1px solid Highlight; outline-offset: -1px; }
 }

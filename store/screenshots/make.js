@@ -6,7 +6,7 @@
 // 需要本机装有 Chrome(路径可用环境变量 CHROME 指定);macOS 上用自带的 sips、Windows 上用自带的 PowerShell 转成高质量 JPEG。
 
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -32,9 +32,6 @@ const HEAVY = process.platform === 'win32' ? 700 : 800;
 const OUT = mkdtempSync(join(tmpdir(), 'sweeping-monk-shots-'));
 copyFileSync(join(ROOT, 'sidepanel.css'), join(OUT, 'sidepanel.css'));
 copyFileSync(join(ROOT, 'icons/128.png'), join(OUT, 'logo.png'));
-const css = readFileSync(join(ROOT, 'sidepanel.css'), 'utf8');
-// 深色截图:把 CSS 里深色模式的变量直接套上,不依赖系统设置
-const darkVars = css.match(/@media \(prefers-color-scheme: dark\) \{\s*(:root[^{]*\{[\s\S]*?\})\s*\}/)[1];
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const svgUrl = (svg) => 'data:image/svg+xml,' + encodeURIComponent(svg);
@@ -160,8 +157,9 @@ function panel(t, active, dark, folder) {
     row(brand('youtube', dark), 'lofi hip hop radio – beats to relax/study to', { alias: 'BGM', sound: true }) +
     row('H', 'Hacker News', { cls: 'discarded' });
   const dots = SPACE_COLORS.map((s, i) => `<button class="space-dot${i === active ? ' on' : ''}"><i style="color:${s.color}"></i></button>`).join('');
-  return `<!doctype html><html style="--accent:${color};color-scheme:${dark ? 'dark' : 'light'}"><head><meta charset="utf-8">
-<link rel="stylesheet" href="sidepanel.css"><style>#scroll{scrollbar-width:none}</style>${dark ? `<style>${darkVars}</style>` : ''}</head><body class="shown settled"><!-- 这两个 class 平时由脚本在淡入时加上,没有的话整个侧边栏是透明的 -->
+  // 深浅色和设置里固定的一样用 data-theme 指定(见 sidepanel.css 开头),不依赖系统设置
+  return `<!doctype html><html data-theme="${dark ? 'dark' : 'light'}" style="--accent:${color}"><head><meta charset="utf-8">
+<link rel="stylesheet" href="sidepanel.css"><style>#scroll{scrollbar-width:none}</style></head><body class="shown settled"><!-- 这两个 class 平时由脚本在淡入时加上,没有的话整个侧边栏是透明的 -->
 <header><label class="search">${SEARCH}<input id="search" placeholder="${ui('searchPlaceholder')}"></label>
 <section id="favs" class="zone grid" style="--cols:5">${favs}</section>
 <div class="space-head"><span id="space-name">${esc(t.spaces[active])}</span><button class="ghost">${MORE}</button></div></header>

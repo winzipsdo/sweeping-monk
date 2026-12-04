@@ -7,9 +7,8 @@ import { applyCursor } from './keys.js';
 import { refreshLeaves } from './leaves.js';
 import { refreshLocate, revealPending } from './locate.js';
 import { refreshHistory } from './history.js';
-import { recentMenu, settingsMenu } from './menus.js';
 import { addSpace } from './spaces.js';
-import { applyMenuTarget, toggleMenuFrom } from './ui.js';
+import { applyMenuTarget } from './ui.js';
 import { activeSpace, bind, dragging, pinPicked, matches, pressing, query, refreshTabs, renderHeld, selectedIds, setRenderPending, state, tabAlias, tabReplacedHooks, tabSlept, tabs, trail, trailCount, treeTabs, visibleTabs, windowId } from './store.js';
 
 // 开了保持唤醒(不会被 Chrome 自动回收)的标签页:一把小锁,悬停说明是什么意思
@@ -17,6 +16,8 @@ const keepAlive = (tab, cls) => tab?.autoDiscardable === false && h('span', { cl
 
 // 行右侧的「休眠」按钮,和关闭按钮一样只在鼠标移上去时出现
 const freeButton = () => h('button', { class: 'btn x', title: t('sleep'), data: { act: 'discard' } }, icon('sleep'));
+// 打开右键菜单(#menu)的按钮
+const MENU_BUTTON = { commandfor: 'menu', command: 'toggle-popover', 'aria-haspopup': 'menu', 'aria-expanded': 'false' };
 
 // 标签页列表里休眠的标签页:行尾显示休眠了多久(收藏和固定标签不显示),鼠标提示里写完整的时间。重启后还没加载的没有记录,只提示「还没加载」
 const sleptAt = (tab) => (isUnloaded(tab) ? tabSlept.get(tab.id) : undefined);
@@ -385,8 +386,9 @@ export function render() {
       )
     ),
     h('button', { class: 'space-dot', 'aria-label': t('newSpace'), data: { name: t('newSpace') }, onclick: addSpace }, icon('plus')),
-    h('button', { class: 'space-dot recent', 'aria-label': t('recentlyClosed'), data: { name: t('recentlyClosed') }, onclick: (e) => toggleMenuFrom('#spaces .space-dot.recent', () => recentMenu(e)) }, icon('recent')),
-    h('button', { class: 'space-dot settings', 'aria-label': t('settings'), data: { name: t('settings') }, onclick: (e) => toggleMenuFrom('#spaces .space-dot.settings', () => settingsMenu(e)) }, icon('sliders'))
+    // 最近关闭、设置:点了打开菜单,再点关上(commandfor 见 ui.js 的 menuButton,菜单内容见 events.js)
+    h('button', { class: 'space-dot recent', 'aria-label': t('recentlyClosed'), data: { name: t('recentlyClosed') }, ...MENU_BUTTON }, icon('recent')),
+    h('button', { class: 'space-dot settings', 'aria-label': t('settings'), data: { name: t('settings') }, ...MENU_BUTTON }, icon('sliders'))
   );
   refreshTrail();
   refreshSleepAnim();

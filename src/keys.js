@@ -6,7 +6,7 @@ import { $ } from './dom.js';
 import { t } from './i18n.js';
 import { selectedIds, visibleTabs } from './store.js';
 import { closeWithUndo } from './tabs.js';
-import { hideMenu, openSearch } from './ui.js';
+import { enterMenu, menuOpen, openSearch } from './ui.js';
 
 let cursor = null; // { kind, id, index }
 
@@ -121,7 +121,14 @@ const DIRS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 
 
 export function bindKeys() {
   document.addEventListener('keydown', (e) => {
-    if (e.target.closest?.('input, textarea, dialog') || $('#dlg').open) return;
+    // 菜单里的按键交给菜单自己(focusgroup 的方向键、Esc 关闭):这里一 preventDefault,方向键就不动了
+    if (e.target.closest?.('input, textarea, dialog, #menu') || $('#dlg').open) return;
+    // 菜单开着、焦点还不在菜单里(用鼠标右键打开的):上下键、Home/End 进入菜单,左右键不动
+    if (menuOpen() && !e.metaKey && !e.ctrlKey && !e.altKey && /^(Arrow(Up|Down|Left|Right)|Home|End)$/.test(e.key)) {
+      e.preventDefault();
+      if (!/Left|Right/.test(e.key)) enterMenu(e.key === 'ArrowUp' || e.key === 'End');
+      return;
+    }
     // 展开搜索:/ 或 ⌘F / Ctrl+F
     if (e.key === '/' || ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'f')) {
       e.preventDefault();
@@ -132,7 +139,6 @@ export function bindKeys() {
     const dir = DIRS[e.key];
     if (dir) {
       e.preventDefault();
-      hideMenu();
       return move(dir, e.repeat);
     }
     const el = current();
@@ -159,7 +165,8 @@ export function bindKeys() {
       e.preventDefault();
       el.querySelector('[data-act="close"]')?.click();
     } else if (e.key === 'Escape') {
-      hideCursor();
+      // 菜单开着时 Esc 只关菜单(浏览器做),选中框留着,关上后接着用方向键
+      if (!menuOpen()) hideCursor();
     } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
       // 菜单键:在选中的项上打开右键菜单
       e.preventDefault();

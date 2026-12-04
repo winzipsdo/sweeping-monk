@@ -2,7 +2,7 @@
 
 简体中文 | [English](README.md) | [主页和在线试用](https://winzipsdo.github.io/sweeping-monk/)
 
-[![最新版本](https://img.shields.io/github/v/release/winzipsdo/sweeping-monk?label=%E7%89%88%E6%9C%AC&color=9a5a34)](https://github.com/winzipsdo/sweeping-monk/releases/latest) ![Chrome 116+](https://img.shields.io/badge/Chrome-116%2B-4285f4?logo=googlechrome&logoColor=white) ![无依赖](https://img.shields.io/badge/%E4%BE%9D%E8%B5%96-0-4fae6e) [![MIT](https://img.shields.io/badge/license-MIT-c98a3a)](LICENSE)
+[![最新版本](https://img.shields.io/github/v/release/winzipsdo/sweeping-monk?label=%E7%89%88%E6%9C%AC&color=9a5a34)](https://github.com/winzipsdo/sweeping-monk/releases/latest) ![Chrome 155+](https://img.shields.io/badge/Chrome-155%2B-4285f4?logo=googlechrome&logoColor=white) ![无依赖](https://img.shields.io/badge/%E4%BE%9D%E8%B5%96-0-4fae6e) [![MIT](https://img.shields.io/badge/license-MIT-c98a3a)](LICENSE)
 
 **扫地,也扫心地。** Arc 风格的 Chrome 侧边标签栏:标签页竖着排、按空间分开,和 Chrome 顶部的标签栏双向同步。纯原生 JS/CSS,数据只在本机。
 
@@ -62,7 +62,7 @@ Chrome 自己的标签栏跟着侧边栏走:在哪边拖,另一边都跟着动�
 2. 打开 `chrome://extensions`,开启右上角的「开发者模式」,点「加载已解压的扩展程序」,选择仓库所在的文件夹。
 3. 点工具栏上的插件图标,或按 `Alt+S`(Mac 上是 `⌥ Option+S`)打开/关闭侧边栏。
 
-需要 Chrome 116 或更高版本。
+需要 Chrome 155 或更高版本。
 
 **从 Sidearc 升级**:仓库改名后,原来的 `git pull` 还能用(GitHub 会自动跳转),也可以运行 `git remote set-url origin https://github.com/winzipsdo/sweeping-monk.git` 换成新地址。**本地文件夹不要改名**:Chrome 按文件夹路径区分解压安装的插件,换了路径就会当成另一个插件,空间和收藏就看不到了。
 
@@ -98,18 +98,17 @@ Chrome 的侧边栏默认在右侧。想让它像 Arc 一样在左边,打开 `ch
 
 ## 权限与隐私
 
-「赭」不收集、不上传任何数据。空间、收藏夹、固定标签、别名都保存在浏览器本地,卸载扩展即删除。只有你在设置里把字体换成「今楷」时,它才会联网一次,从主页下载字体文件。完整说明见[隐私政策](PRIVACY.md)。
+「赭」不收集、不上传任何数据。空间、收藏夹、固定标签、别名都保存在浏览器本地,卸载扩展即删除。除了加载网站图标,只有你在设置里把字体换成「今楷」时,它才会联网一次,从主页下载字体文件。完整说明见[隐私政策](PRIVACY.md)。
 
 | 权限 | 用来做什么 |
 | --- | --- |
 | `sidePanel` | 全部界面都显示在浏览器侧边栏里。 |
 | `tabs` | 读取标签页的标题、网址和图标来列出它们,并执行切换、移动、关闭、新建。 |
 | `storage` | 在本地保存空间、收藏夹、固定标签、别名,以及重启后恢复用的标签页状态。 |
-| `favicon` | 显示收藏夹和固定标签的网站图标。 |
+| `favicon` | 用 Chrome 本地的网站图标缓存,给收藏夹、固定标签、历史搜索结果、「最近关闭」和没有自带图标的标签页显示图标。 |
 | `search` | 在搜索栏输入关键词回车时,用浏览器的默认搜索引擎搜索。 |
-| `clipboardWrite` | 「复制链接地址」「复制成 Markdown」时把网址写入剪贴板,不读取剪贴板。 |
-| `sessions` | 撤销「关闭标签页」时,从最近关闭的记录里恢复它。 |
-| `history` | 搜索时列出最近 30 天里匹配的网页,点 × 删掉某一条;「不记录历史」的空间和文件夹里,删除刚从里面访问的网址。只在本地读,不上传。 |
+| `sessions` | 撤销「关闭标签页」时,从最近关闭的记录里恢复它;左下角「最近关闭」里列出最近关上的标签页,点一下重新打开。 |
+| `history` | 搜索时列出最近 30 天里匹配的网页,点 × 删掉某一条;「不记录历史」的空间和文件夹里,删除刚从里面访问的网址,刚打开这个设置时里面正开着的网页也马上删掉。按网址删,这个网址以前的访问记录也一起删。只在本地读,不上传。 |
 | `webNavigation` | 判断新标签页是不是从某个页面里的链接打开的(子标签),以及它载入的地址是否已经打开(相同地址只开一份)。 |
 | `tabGroups` | 把每个空间显示成顶部标签栏里的一个标签页分组,切换空间时折叠其他空间的分组。 |
 

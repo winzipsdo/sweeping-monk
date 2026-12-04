@@ -1,7 +1,8 @@
 // 设置菜单里的「字体」:默认、今楷。今楷第一次选时下载一次字体存在本机,之后从本机读、不再联网;
-// 别的窗口的侧边栏跟着换,重新打开还在;下载失败、下到的不是字体时不换
+// 别的窗口的侧边栏跟着换,重新打开还在;下载失败、下到的不是字体、不是主页上那个文件(哈希对不上)时不换
 
 import { e2e, sleep } from './harness.js';
+import { FONT_SHA384 } from '../../src/font.js';
 
 // 一个很小的真字体(只有字母 A),代替 9 MB 的仓耳今楷:测试不真的去下载
 const TINY_FONT = 'AAEAAAAKAIAAAwAgT1MvMkUgRWEAAAEoAAAAYGNtYXAADACUAAABkAAAADRnbHlmsqCyngAAAcwAAAA0aGVhZDAxCmIAAACsAAAANmhoZWEF3gJaAAAA5AAAACRobXR4AyAAZAAAAYgAAAAGbG9jYQAaAA0AAAHEAAAABm1heHAABAAGAAABCAAAACBuYW1lYUx5agAAAgAAAABXcG9zdAAoAAAAAAJYAAAAJgABAAAAAQAAgHueQF8PPPUAAwPoAAAAAOcvY2MAAAAA5y9jYwBkAAACWAK8AAAAAwACAAAAAAAAAAEAAAMg/zgAAAK8AGQAZAJYAAEAAAAAAAAAAAAAAAAAAAABAAEAAAACAAQAAQAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwK8AZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAPz8/PwAAAEEAQQMgAAAAAAMgAMgAAAAAAAAAAAAAAAAAAAAgAAACvABkAGQAAAAAAAIAAAADAAAAFAADAAEAAAAUAAQAIAAAAAQABAABAAAAQf//AAAAQf///8AAAQAAAAAAAAANABoAAAABAGQAAAJYArwAAwAAMxEhEWQB9AK8/UQAAAEAZAAAAlgCvAADAAAzESERZAH0Arz9RAAAAAAEADYAAQAAAAAAAQAEAAAAAQAAAAAAAgAHAAQAAwABBAkAAQAIAAsAAwABBAkAAgAOABNUZXN0UmVndWxhcgBUAGUAcwB0AFIAZQBnAHUAbABhAHIAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAACQAAA==';
@@ -10,16 +11,19 @@ e2e(async (t) => {
   const p = await t.start();
   await p.open(['A1', 'A2']);
   const [FONT, DEFAULT, KAI, APPLIED, FAILED] = await Promise.all(['font', 'fontDefault', 'fontKai', 'fontApplied', 'fontFailed'].map((k) => p.text(k)));
-  // 记下每一次联网:页面一开始就把 fetch 包一层。mode 决定下载字体时拿到什么:font 是那个小字体,html 是一个网页,fail 是断网
+  // 记下每一次联网:页面一开始就把 fetch 包一层。mode 决定下载字体时拿到什么:font 是那个小字体,html 是一个网页,fail 是断网,
+  // swapped 也是那个小字体,但不冒充今楷:下完算哈希对不上(font 时让哈希照今楷的报,插件才肯用这个小字体)
   const WRAP = `
     window.__fetched = [];
     window.__mode = 'real';
+    const digest = crypto.subtle.digest.bind(crypto.subtle);
+    crypto.subtle.digest = (alg, data) => __mode === 'font' ? Promise.resolve(Uint8Array.from(atob(${JSON.stringify(FONT_SHA384.slice(7))}), (c) => c.charCodeAt(0)).buffer) : digest(alg, data);
     const real = window.fetch;
     window.fetch = async (url, ...rest) => {
       __fetched.push(String(url));
       if (__mode === 'real') return real(url, ...rest);
       if (__mode === 'fail') throw new TypeError('Failed to fetch');
-      const bytes = __mode === 'font' ? Uint8Array.from(atob(${JSON.stringify(TINY_FONT)}), (c) => c.charCodeAt(0)) : new TextEncoder().encode('<!doctype html><title>404</title>');
+      const bytes = __mode === 'font' || __mode === 'swapped' ? Uint8Array.from(atob(${JSON.stringify(TINY_FONT)}), (c) => c.charCodeAt(0)) : new TextEncoder().encode('<!doctype html><title>404</title>');
       return new Response(bytes, { headers: { 'content-length': String(bytes.length) } });
     };
   `;
@@ -48,7 +52,7 @@ e2e(async (t) => {
     for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await panel.b.send('Input.dispatchMouseEvent', { type, x: r.x, y: r.y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 }, panel.sessionId);
     await sleep(900);
   };
-  const on = (panel) => panel.ev(`return document.querySelector('#menu .font-pick .opts i.on')?.textContent ?? null`);
+  const on = (panel) => panel.ev(`return document.querySelector('#menu .font-pick .opts button.on')?.textContent ?? null`);
   const toast = (panel) => panel.ev(`const el = document.querySelector('#toast'); return el.hidden ? '' : el.textContent`);
   const stored = () => p.ev(`return (await chrome.storage.local.get('font')).font ?? null`);
   const inCache = () => p.ev(`return !!(await (await caches.open('fonts')).match((await import('./src/font.js')).FONT_URL))`);
@@ -73,12 +77,22 @@ e2e(async (t) => {
   s = await look(p);
   t.check('下到的不是字体:不换,也不存', s.attr === null && (await toast(p)) === FAILED && !(await inCache()), [s, await toast(p)]);
 
+  // 下到的是个能用的字体,但不是主页上那个文件(被人换了):哈希对不上,不换也不存
+  await p.ev(`__mode = 'swapped'`);
+  await pick(p, 'kai');
+  s = await look(p);
+  t.check('下到的字体被换过:哈希对不上,不换,也不存', s.attr === null && (await toast(p)) === FAILED && (await stored()) === null && !(await inCache()), [s, await toast(p)]);
+
+  // 下载时不带 cookie 和来源
+  const init = await p.ev(`const real = window.fetch; let got; window.fetch = (url, init) => ((got = init), real(url, init)); __mode = 'fail'; await (await import('./src/font.js')).downloadFont().catch(() => {}); window.fetch = real; return got`);
+  t.check('下载字体不带 cookie,不带来源', init?.credentials === 'omit' && init?.referrerPolicy === 'no-referrer', init);
+
   // 正常下载
   await p.ev(`__mode = 'font'; __fetched.length = 0`);
   await pick(p, 'kai');
   s = await look(p);
   t.check('选今楷:下载一次,换上', s.attr === 'kai' && s.family === 'Monk Kai' && s.loaded && s.fetched === 1, s);
-  t.check('提示已换成今楷,菜单没关,选中的是「今楷」', (await toast(p)) === APPLIED && (await on(p)) === KAI && !(await p.ev(`return document.querySelector('#menu').hidden`)), [await toast(p), await on(p)]);
+  t.check('提示已换成今楷,菜单没关,选中的是「今楷」', (await toast(p)) === APPLIED && (await on(p)) === KAI && (await p.ev(`return document.querySelector('#menu').matches(':popover-open')`)), [await toast(p), await on(p)]);
   t.check('存下来了:选择和字体文件', (await stored()) === 'kai' && (await inCache()));
 
   // 换回默认再换回今楷:字体已经在本机,不再下载

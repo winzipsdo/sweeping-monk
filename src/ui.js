@@ -5,13 +5,35 @@ import { t } from './i18n.js';
 import { COLORS } from './store.js';
 
 let toastTimer;
-// 底部提示条;给了 action 就带一个按钮(比如「撤销」)
+let toastMs = 0;
+// 底部提示条;给了 action 就带一个按钮(比如「撤销」)。
+// 读屏软件念出提示的文字(有按钮时加一句「有可用操作」,不念按钮名);不支持 ariaNotify 的浏览器(主页试用)写进一块看不见的 role=status
 export function toast(text, action, run) {
   const el = $('#toast');
-  el.replaceChildren(h('span', {}, text), ...(action ? [h('button', { onclick: () => ((el.hidden = true), run()) }, action)] : []));
+  el.replaceChildren(h('span', {}, text), ...(action ? [h('button', { type: 'button', onclick: () => ((el.hidden = true), run()) }, action)] : []));
   el.hidden = false;
+  toastMs = action ? 8000 : 2000;
+  armToast();
+  announce(action ? t('toastWithAction', { text }) : text);
+}
+// 到时间收起;鼠标或键盘焦点在提示条上时不收(正要点「撤销」时不会突然没了),离开后重新计时
+function armToast() {
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (el.hidden = true), action ? 8000 : 2000);
+  const el = $('#toast');
+  if (!el.hidden && !el.matches(':hover, :focus-within')) toastTimer = setTimeout(() => (el.hidden = true), toastMs);
+}
+export function bindToast() {
+  const el = $('#toast');
+  for (const type of ['pointerenter', 'focusin']) el.addEventListener(type, () => clearTimeout(toastTimer));
+  // 等这次离开生效(:hover、:focus-within 更新)后再看
+  for (const type of ['pointerleave', 'focusout']) el.addEventListener(type, () => setTimeout(armToast));
+}
+function announce(text) {
+  if (document.ariaNotify) return document.ariaNotify(text);
+  const live = $('#announce');
+  // 先清空再写:同一句话连着出现两次也会再念
+  live.textContent = '';
+  setTimeout(() => (live.textContent = text), 50);
 }
 
 // 可撤销的操作都进这个栈:提示条上的「撤销」和 Ctrl/Cmd+Z 走同一条路,后做的先撤
@@ -61,12 +83,97 @@ export async function copyText(text, done) {
   toast(done);
 }
 
+// 右键菜单是原生 popover:点外面、按 Esc 就关,关上后焦点回到打开前的地方,都由浏览器做。
+// 方向键、Home/End 在菜单项之间移动由里层的 focusgroup 做(放在 popover 本身上 Chromium 会丢掉键盘行为);
+// 主页的在线试用会在别的浏览器里跑,没有 focusgroup、commandfor 的用下面 bindMenu 里的几行补上
+const FOCUSGROUP = 'focusGroup' in HTMLElement.prototype;
+const INVOKERS = 'commandForElement' in HTMLButtonElement.prototype;
+export const menuOpen = () => $('#menu').matches(':popover-open');
 export function hideMenu() {
-  $('#menu').hidden = true;
-  owner = null;
+  if (menuOpen()) $('#menu').hidePopover();
+}
+// 菜单里能停的项(置灰的也能停,和 focusgroup 一样);last:从最后一项进
+export function enterMenu(last) {
+  const items = [...$('#menu').querySelectorAll('button')];
+  (last ? items.at(-1) : items.find((b) => b.getAttribute('aria-disabled') !== 'true'))?.focus();
+}
+
+// 最近一次操作是键盘还是鼠标:键盘打开的菜单把焦点放到第一项,鼠标打开的不动焦点
+let viaKeyboard = false;
+addEventListener('keydown', () => (viaKeyboard = true), true);
+addEventListener('pointerdown', () => (viaKeyboard = false), true);
+
+// 打开菜单的按钮(右上角三个点、右下角设置、左下角最近关闭)带 commandfor="menu":浏览器把它算进菜单的轻触关闭范围,
+// 菜单开着时再点就关上,不会先被「点了外面」关掉、紧接着又被这次点击打开。
+// sel 是按钮的选择器(底部那排按钮每次重画都换成新的元素);open(btn) 填内容、弹出、摆位置
+const openers = [];
+export const menuButton = (sel, open) => openers.push([sel, open]);
+function openFrom(btn) {
+  const hit = openers.find(([sel]) => btn.matches(sel));
+  if (!hit) return;
+  owner = hit[0];
+  // 按钮的菜单由调用方自己摆位置,不贴着右键的项
   anchor = null;
   menuTargets = [];
   applyMenuTarget();
+  hit[1](btn);
+}
+
+export function bindMenu() {
+  const menu = $('#menu');
+  const list = menu.firstElementChild;
+  // 打开时取消浏览器自己的打开,由 openFrom 接手:先填内容再弹出(最近关闭要先读记录),弹出后马上摆位置。
+  // 开着的正是这个按钮的菜单:让浏览器关上;开着的是别的菜单(右键菜单、另一个按钮的):直接换成这个按钮的
+  menu.addEventListener('command', (e) => {
+    if (menuOpen() && owner && e.source?.matches(owner)) return;
+    e.preventDefault();
+    openFrom(e.source);
+  });
+  if (!INVOKERS) {
+    // 没有 commandfor:按下时菜单已经是这个按钮开的,这次点击就只是关上(按下时浏览器已经把它轻触关闭了)
+    let wasOpen = false;
+    addEventListener('pointerdown', (e) => (wasOpen = menuOpen() && !!owner && !!e.target.closest?.(owner)), true);
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest?.('[commandfor="menu"]');
+      if (btn) wasOpen || menuOpen() ? hideMenu() : openFrom(btn);
+      wasOpen = false;
+    });
+  }
+  // 关上了(点了菜单项、点了外面、Esc、Tab 走开):不再标出菜单是给谁的
+  menu.addEventListener('toggle', () => {
+    if (menuOpen()) return;
+    owner = null;
+    anchor = null;
+    menuTargets = [];
+    applyMenuTarget();
+  });
+  // Tab 离开菜单就关上,焦点先回到打开前的地方,再从那里往下走
+  menu.addEventListener('keydown', (e) => e.key === 'Tab' && hideMenu());
+  // 焦点落到菜单外面(打开它的按钮除外)也关上
+  document.addEventListener('focusin', (e) => menuOpen() && !menu.contains(e.target) && !(owner && e.target.closest?.(owner)) && hideMenu());
+  // 鼠标移到哪一项,焦点就跟到哪一项(不显示焦点框),之后按方向键从这里接着走
+  menu.addEventListener('pointermove', (e) => {
+    const b = e.target.closest('button');
+    if (b && b !== document.activeElement) b.focus({ preventScroll: true });
+  });
+  if (!FOCUSGROUP) {
+    // menu.md 给的后备:补上角色和 ↑↓、Home、End
+    list.setAttribute('role', 'menu');
+    list.addEventListener(
+      'keydown',
+      (e) => {
+        if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+        const items = [...list.querySelectorAll('button')].filter((b) => b.getAttribute('aria-disabled') !== 'true');
+        const i = items.indexOf(document.activeElement);
+        if (i < 0) return;
+        const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : (i + (e.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        items[next].focus({ preventScroll: true });
+      },
+      true
+    );
+  }
 }
 
 // 右键菜单是给谁的:菜单开着时,被右键的那一行(多选时是选中的几行)染一层主题色。
@@ -84,23 +191,38 @@ export function setMenuTarget(els, at = els[0]) {
 export function applyMenuTarget() {
   for (const x of document.querySelectorAll('.menu-target')) x.classList.remove('menu-target');
   for (const sel of menuTargets) document.querySelector(sel)?.classList.add('menu-target');
+  // 打开菜单的按钮标上 aria-expanded;重画换了新按钮也要重新标
+  for (const b of document.querySelectorAll('[commandfor="menu"]')) b.setAttribute('aria-expanded', String(!!owner && b.matches(owner)));
 }
 
-// 从按钮打开的菜单(右上角三个点、右下角设置、左下角最近关闭):菜单开着时再点这个按钮就关上。
-// 按下鼠标时「点了菜单外面就关」要跳过这个按钮(见 events.js),不然刚关上,这次点击又把它打开。
-// 记的是按钮的选择器:底部那排按钮每次重画都换成新的元素
+// 从按钮打开的菜单:是哪个按钮(选择器),见 openFrom
 let owner = null;
-export const isMenuOwner = (el) => !!owner && !!el.closest(owner);
-export function toggleMenuFrom(sel, open) {
-  if (!$('#menu').hidden && owner === sel) return hideMenu();
-  // 先记下来:最近关闭的菜单要等读完记录才弹出
-  owner = sel;
-  // 按钮的菜单由调用方自己摆位置,不贴着右键的项
-  anchor = null;
-  open();
+
+// 一项菜单:{ label, run, danger?, checked? }。checked 不是 undefined 时是单选项(几个里选一个,比如语言)
+function menuItem(it) {
+  // 图标:icon 是内置图标名,img 是图片地址(比如网站图标);note 是右侧的灰色小字
+  const ico = it.img ? h('img', { class: 'i', src: it.img, alt: '' }) : it.icon && icon(it.icon);
+  if (ico && it.color) ico.style.color = it.color;
+  return h(
+    'button',
+    // disabled:显示但点不了,置灰;不用原生 disabled 属性,否则鼠标提示(说明为什么不能用)出不来,键盘也停不上去
+    {
+      type: 'button',
+      class: 'item' + (it.disabled ? ' disabled' : it.danger ? ' danger' : it.link ? ' link' : ''),
+      title: it.title,
+      role: it.checked === undefined ? (FOCUSGROUP ? null : 'menuitem') : 'menuitemradio',
+      'aria-checked': it.checked === undefined ? null : String(it.checked),
+      'aria-disabled': it.disabled ? 'true' : null,
+      onclick: () => it.disabled || (hideMenu(), it.run()),
+    },
+    ico || h('span', { class: 'i' }),
+    h('span', { class: 'label' }, it.label),
+    it.note && h('span', { class: 'note' }, it.note)
+  );
 }
 
-// items: [{ label, run, danger? } | { header } | { el } | '-' | 假值(跳过)]
+// items: [{ label, run, danger? } | { header } | { group: 标题, items } | { el } | '-' | 假值(跳过)]
+// 从按钮打开时 e 是 { clientX, clientY, preventDefault() {} },贴着按钮的位置由调用方之后再摆
 export function showMenu(e, items) {
   e.preventDefault();
   const menu = $('#menu');
@@ -108,31 +230,26 @@ export function showMenu(e, items) {
   delete menu.dataset.from;
   // 条件不满足的项是 false;分隔线不出现在开头、结尾,也不连着出现
   const list = items.filter(Boolean).filter((it, i, all) => it !== '-' || (i > 0 && i < all.length - 1 && all[i + 1] !== '-'));
-  menu.replaceChildren(
+  const group = menu.firstElementChild;
+  group.replaceChildren(
     ...list.map((it) => {
       if (it === '-') return h('hr');
       if (it.header) return h('div', { class: 'menu-head' }, it.header);
+      // 一组单选项:标题读屏时由 aria-label 念,不再重复念一遍
+      if (it.group) return h('div', { role: 'group', 'aria-label': it.group }, h('div', { class: 'menu-head', 'aria-hidden': 'true' }, it.group), it.items.map(menuItem));
       // 自己画的一整行(比如足迹个数的选择条)
       if (it.el) return it.el;
-      // 图标:icon 是内置图标名,img 是图片地址(比如网站图标);note 是右侧的灰色小字
-      const ico = it.img ? h('img', { class: 'i', src: it.img, alt: '' }) : it.icon && icon(it.icon);
-      if (ico && it.color) ico.style.color = it.color;
-      return h(
-        'button',
-        // disabled:显示但点不了,置灰;不用原生 disabled 属性,否则鼠标提示(说明为什么不能用)出不来
-        {
-          class: it.disabled ? 'disabled' : it.danger ? 'danger' : it.link && 'link',
-          title: it.title,
-          'aria-disabled': it.disabled ? 'true' : null,
-          onclick: () => it.disabled || (hideMenu(), it.run()),
-        },
-        ico || h('span', { class: 'i' }),
-        h('span', { class: 'label' }, it.label),
-        it.note && h('span', { class: 'note' }, it.note)
-      );
+      return menuItem(it);
     })
   );
-  menu.hidden = false;
+  // 菜单的名字:按钮打开的用按钮的名字(「设置」「最近关闭」),右键的就是「操作」
+  const from = owner && document.querySelector(owner);
+  group.setAttribute('aria-label', from?.getAttribute('aria-label') || from?.title || t('menuActions'));
+  // 开着时(右键了另一行)也重新弹出一次:贴着的项、打开它的按钮都换成新的
+  if (menuOpen()) menu.hidePopover();
+  menu.showPopover({ source: anchor?.isConnected ? anchor : from || undefined });
+  // 用键盘打开的:焦点放到第一项,方向键在菜单里走;Esc 关上后焦点回到原来的地方
+  if (viaKeyboard) enterMenu();
   // 用 offsetWidth/Height:弹出动画还在缩放时,getBoundingClientRect 量到的尺寸偏小,菜单会超出侧边栏被裁掉
   const w = menu.offsetWidth;
   const ht = menu.offsetHeight;
@@ -168,14 +285,19 @@ export function ask(title, fields, color, okLabel = t('save')) {
       h(
         'div',
         { class: 'swatches' },
-        COLORS.map((c) =>
+        COLORS.map((c, n) =>
           h('button', {
             type: 'button',
             class: 'swatch' + (c === color ? ' on' : ''),
             style: `background:${c};color:${c}`,
+            'aria-label': t('colorName', { n }),
+            'aria-pressed': String(c === color),
             onclick: (e) => {
               picked = c;
-              for (const s of e.currentTarget.parentNode.children) s.classList.toggle('on', s === e.currentTarget);
+              for (const s of e.currentTarget.parentNode.children) {
+                s.classList.toggle('on', s === e.currentTarget);
+                s.setAttribute('aria-pressed', String(s === e.currentTarget));
+              }
             },
           })
         )
@@ -184,7 +306,8 @@ export function ask(title, fields, color, okLabel = t('save')) {
       h(
         'form',
         { method: 'dialog' },
-        h('h3', {}, title),
+        // 对话框的名字(sidepanel.html 里 aria-labelledby 指向它)
+        h('h3', { id: 'dlg-title' }, title),
         fields.map((f) => h('label', {}, f.label, (inputs[f.key] = h('input', { type: 'text', value: f.value ?? '', placeholder: f.placeholder ?? '', required: !f.optional })))),
         swatches,
         h(
