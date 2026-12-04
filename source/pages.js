@@ -39,7 +39,7 @@ function dropLang(html, other) {
 
 // 英文页在 en/ 下:页面里的相对地址(脚本、样式、图片、视频)都往上一级
 const relative = (v) => !/^(#|[a-z][a-z0-9+.-]*:|\/|\.\.\/)/i.test(v);
-const upOneLevel = (html) => html.replace(/\s(src|srcset|href|poster)="([^"]*)"/g, (all, attr, v) => (v && relative(v) ? ` ${attr}="../${v}"` : all));
+const upOneLevel = (html) => html.replace(/\s(src|srcset|href|poster|data-poster)="([^"]*)"/g, (all, attr, v) => (v && relative(v) ? ` ${attr}="../${v}"` : all));
 
 const TEXT = {
   zh: {
@@ -70,7 +70,7 @@ function jsonLd(lang) {
       url: page.url,
       applicationCategory: 'BrowserApplication',
       applicationSubCategory: 'Chrome extension',
-      operatingSystem: 'Chrome 116+',
+      operatingSystem: 'Chrome 155+',
       softwareVersion: version,
       downloadUrl: REPO + '/releases/latest',
       license: REPO + '/blob/main/LICENSE',

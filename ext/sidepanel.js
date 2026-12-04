@@ -7,13 +7,13 @@
 //   logic.js   纯逻辑(有测试)              protocol.js 和 background.js 之间的约定
 //   theme.js   浅色 / 深色                 font.js    换成仓耳今楷(要下载)
 
-import { bindEvents } from './src/events.js?v=bf327012';
-import { applyStaticText, setLangPref } from './src/i18n.js?v=bf327012';
-import { render } from './src/render.js?v=bf327012';
-import { initRestore } from './src/restore.js?v=bf327012';
-import { applyFont } from './src/font.js?v=bf327012';
-import { applyTheme } from './src/theme.js?v=bf327012';
-import { applySession, normalize, refreshTabs, save, setLeafHours, setState, setTrailCount, setWindowId } from './src/store.js?v=bf327012';
+import { bindEvents } from './src/events.js?v=8e21e59c';
+import { applyStaticText, setLangPref } from './src/i18n.js?v=8e21e59c';
+import { render } from './src/render.js?v=8e21e59c';
+import { initRestore } from './src/restore.js?v=8e21e59c';
+import { applyFont } from './src/font.js?v=8e21e59c';
+import { applyTheme } from './src/theme.js?v=8e21e59c';
+import { applySession, normalize, refreshTabs, save, setLeafHours, setState, setTrailCount, setWindowId } from './src/store.js?v=8e21e59c';
 
 async function init() {
   // 启动要读的几样互不依赖,一起读

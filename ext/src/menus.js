@@ -1,18 +1,18 @@
 // 三种右键菜单的内容:标签页、收藏/固定项、空间。
 
-import { addItemFromTab, backToItem, closeItemTab, duplicateItem, editItem, moveItem, moveItems, moveItemsToSpace, moveItemToSpace, removeItem, removeItems, savePageAsItem, syncItemToTab } from './items.js?v=bf327012';
-import { buildTree, canDiscard, durationParts, isAway, isFolder, isUnloaded, LEAF_CHOICES, pinnedItems, splitPartners, toMarkdown, TRAIL_SIZE } from './logic.js?v=bf327012';
-import { closeFolderTabs, createFolder, deleteFolder, findFolder, moveToFolder, renameFolder, toggleFolderNoHistory } from './folders.js?v=bf327012';
-import { render } from './render.js?v=bf327012';
-import { deleteSpace, editSpace, switchSpace, toggleNoHistory } from './spaces.js?v=bf327012';
-import { activeSpace, bind, findItem, itemByTab, leafHours, listedTabs, selectedIds, setTabParent, state, tabAlias, tabParent, tabSpace, tabs, trailCount, visibleTabs, windowId } from './store.js?v=bf327012';
-import { canSplit, closeTab, closeWithUndo, discardTabs, editTabAlias, inSplit, moveTabToSpace, pairable, reverseSplit, splitTabs, toggleAutoDiscard, unsplitTabs } from './tabs.js?v=bf327012';
-import { $, faviconFor, h, icon } from './dom.js?v=bf327012';
-import { formatDuration, LANGS, langPref, t } from './i18n.js?v=bf327012';
-import { lastSessionCount, restoreLastSession } from './restore.js?v=bf327012';
-import { applyFont, downloadFont, fontPref, FONTS, hasFont } from './font.js?v=bf327012';
-import { applyTheme, THEMES, themePref } from './theme.js?v=bf327012';
-import { copyText, showMenu, toast } from './ui.js?v=bf327012';
+import { addItemFromTab, backToItem, duplicateItem, editItem, moveItem, moveItems, moveItemsToSpace, moveItemToSpace, removeItem, removeItems, savePageAsItem, syncItemToTab } from './items.js?v=8e21e59c';
+import { buildTree, canDiscard, durationParts, isAway, isFolder, isUnloaded, LEAF_CHOICES, pinnedItems, splitPartners, toMarkdown, TRAIL_SIZE } from './logic.js?v=8e21e59c';
+import { closeFolderTabs, createFolder, deleteFolder, findFolder, moveToFolder, renameFolder, toggleFolderNoHistory } from './folders.js?v=8e21e59c';
+import { render } from './render.js?v=8e21e59c';
+import { deleteSpace, editSpace, switchSpace, toggleNoHistory } from './spaces.js?v=8e21e59c';
+import { activeSpace, bind, findItem, itemByTab, leafHours, listedTabs, selectedIds, setTabParent, state, tabAlias, tabParent, tabSpace, tabs, trailCount, visibleTabs, windowId } from './store.js?v=8e21e59c';
+import { canSplit, closeWithUndo, discardTabs, editTabAlias, inSplit, moveTabToSpace, pairable, reverseSplit, splitTabs, toggleAutoDiscard, unsplitTabs } from './tabs.js?v=8e21e59c';
+import { $, faviconFor, h, icon } from './dom.js?v=8e21e59c';
+import { formatDuration, LANGS, langPref, t } from './i18n.js?v=8e21e59c';
+import { lastSessionCount, restoreLastSession } from './restore.js?v=8e21e59c';
+import { applyFont, downloadFont, fontPref, FONTS, hasFont } from './font.js?v=8e21e59c';
+import { applyTheme, THEMES, themePref } from './theme.js?v=8e21e59c';
+import { copyText, showMenu, toast } from './ui.js?v=8e21e59c';
 
 // 内存相关的两项:休眠(手动让 Chrome 回收),以及保持唤醒(不许 Chrome 自动回收)。tab 为空(项没开着)时不显示
 function memoryItems(tab) {
@@ -105,8 +105,6 @@ function selectionMenu(e, list) {
           await switchSpace(s.id, list[0].id);
         },
       })),
-    '-',
-    { icon: 'close', label: t('close'), run: () => closeWithUndo(list, t('closedTabs', { n })) },
   ]);
 }
 
@@ -147,8 +145,8 @@ export function tabMenu(e, tab) {
     ...state.spaces
       .filter((s) => s.id !== state.activeSpaceId)
       .map((s) => ({ icon: 'dot', color: s.color, label: t('moveToSpace', { name: s.name }), run: () => moveTabToSpace(tab.id, s.id).then(() => switchSpace(s.id, tab.id)) })),
+    // 关闭用行上的 ✕、中键或 Delete,菜单里只放行上做不到的「关闭下方标签页」
     '-',
-    { icon: 'close', label: t('close'), run: () => closeTab(tab) },
     below.length > 0 && { icon: 'closeBelow', label: t('closeBelow'), danger: true, run: () => closeWithUndo(below, t('closedTabs', { n: below.length })) },
   ]);
 }
@@ -171,7 +169,6 @@ export function itemMenu(e, { item, kind, space, folder }) {
     away && { icon: 'pin', label: t('pinTab'), title: t('pinTabTip'), run: () => savePageAsItem(tab, 'pin') },
     away && { icon: 'swap', label: kind === 'fav' ? t('replaceFavUrl') : t('replacePinUrl'), run: () => syncItemToTab(item.id, tab) },
     '-',
-    bind.has(item.id) && { icon: 'minus', label: t('close'), run: () => closeItemTab(item) },
     ...memoryItems(tab),
     // 移动:和当前标签页拆分、反转视图、取消拆分视图、收藏和固定标签之间、文件夹进出、移到别的空间
     '-',
@@ -217,8 +214,6 @@ export function pinSelectionMenu(e, ids) {
       .map((s) => ({ icon: 'dot', color: s.color, label: t('moveToSpace', { name: s.name }), run: () => moveItemsToSpace(ids, s.id).then(() => switchSpace(s.id)) })),
     { icon: 'folderPlus', label: t('newFolderWithItem'), run: () => createFolder(ids) },
     '-',
-    // 只关它们的标签页,固定标签还在;一个都没开着时置灰
-    { icon: 'minus', label: t('close'), disabled: !open.length, title: open.length ? null : t('nothingToClose'), run: () => hits.forEach(({ item }) => closeItemTab(item)) },
     { icon: 'unpin', label: t('unpin'), danger: true, run: () => removeItems(ids, false) },
   ]);
 }
@@ -256,27 +251,35 @@ export function spaceMenu(e, id) {
   ]);
 }
 
+// 设置里选择条上的一个选项:单选项,读屏念「选中 / 未选中」;点了菜单不关。
+// mark:标出选中的那个(on 是样式,aria-checked 给读屏)
+const opt = (props, ...kids) => h('button', { type: 'button', role: 'menuitemradio', 'aria-checked': 'false', ...props }, ...kids);
+const mark = (el, on) => (el.classList.toggle('on', on), el.setAttribute('aria-checked', String(on)));
+
 // 足迹显示几个:一排 10 根小竖条(和列表里的足迹一个样子,越往后越淡),亮着几根就是显示几个(不另外写数字);
 // 最左边的「⊘」是第 0 格,点它就不显示。鼠标划过时预览,点哪格就是几个(再点一下亮着的最后一根也会关掉)。
 // 菜单不关,改完马上能看到
 function trailPicker() {
-  const off = h('i', {
+  const off = opt({
     class: 'off',
     'aria-label': t('footprintsOff'),
     onmouseenter: () => paint(0),
     onclick: () => {
       chrome.storage.local.set({ trail: 0 });
       paint(0);
+      checkOnly(0);
     },
   }, icon('ban'));
   const bars = h('span', { class: 'bars' }, off);
+  // 亮几根(鼠标划过时是预览);读屏只认选中的那一格,预览不算
   const paint = (n) => {
-    bars.querySelectorAll('i:not(.off)').forEach((b, i) => b.classList.toggle('on', i < n));
+    bars.querySelectorAll('button:not(.off)').forEach((b, i) => b.classList.toggle('on', i < n));
     off.classList.toggle('on', n === 0);
   };
+  const checkOnly = (n) => bars.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-checked', String(i === n)));
   for (let n = 1; n <= TRAIL_SIZE; n++) {
     bars.append(
-      h('i', {
+      opt({
         style: `--k:${n - 1}`,
         'aria-label': t('nTabs', { n }),
         onmouseenter: () => paint(n),
@@ -284,39 +287,41 @@ function trailPicker() {
           const next = trailCount === n ? 0 : n;
           chrome.storage.local.set({ trail: next });
           paint(next);
+          checkOnly(next);
         },
       })
     );
   }
   bars.addEventListener('mouseleave', () => paint(trailCount));
   paint(trailCount);
-  return h('div', { class: 'trail-pick', title: t('footprintsTip') }, icon('trail'), h('span', { class: 'label' }, t('footprints')), bars);
+  checkOnly(trailCount);
+  return h('div', { class: 'trail-pick', role: 'group', 'aria-label': t('footprints'), title: t('footprintsTip') }, icon('trail'), h('span', { class: 'label', 'aria-hidden': 'true' }, t('footprints')), bars);
 }
 
 // 落叶多久落一片:一排选项(6h、8h、12h),最左边的「⊘」是不落。菜单不关,改完马上能看到
 function leafPicker() {
   const opts = h('span', { class: 'opts' });
-  const paint = (v) => opts.querySelectorAll('i').forEach((el) => el.classList.toggle('on', +el.dataset.v === v));
+  const paint = (v) => opts.querySelectorAll('button').forEach((el) => mark(el, +el.dataset.v === v));
   const pick = (v) => {
     chrome.storage.local.set({ leaves: v });
     paint(v);
   };
   opts.append(
-    h('i', { class: 'off', 'aria-label': t('leavesOff'), title: t('leavesOff'), data: { v: 0 }, onclick: () => pick(0) }, icon('ban')),
-    ...LEAF_CHOICES.map((n) => h('i', { data: { v: n }, 'aria-label': formatDuration({ unit: 'hours', n }), onclick: () => pick(n) }, `${n}h`))
+    opt({ class: 'off', 'aria-label': t('leavesOff'), title: t('leavesOff'), data: { v: 0 }, onclick: () => pick(0) }, icon('ban')),
+    ...LEAF_CHOICES.map((n) => opt({ data: { v: n }, 'aria-label': formatDuration({ unit: 'hours', n }), onclick: () => pick(n) }, `${n}h`))
   );
   paint(leafHours);
-  return h('div', { class: 'leaf-pick', title: t('leavesTip') }, icon('leaf'), h('span', { class: 'label' }, t('leaves')), opts);
+  return h('div', { class: 'leaf-pick', role: 'group', 'aria-label': t('leaves'), title: t('leavesTip') }, icon('leaf'), h('span', { class: 'label', 'aria-hidden': 'true' }, t('leaves')), opts);
 }
 
 // 外观:自动(跟随系统)、浅色、深色。菜单不关,点了马上就换
 function themePicker() {
   const opts = h('span', { class: 'opts' });
-  const paint = (v) => opts.querySelectorAll('i').forEach((el) => el.classList.toggle('on', el.dataset.v === v));
+  const paint = (v) => opts.querySelectorAll('button').forEach((el) => mark(el, el.dataset.v === v));
   const LABEL = { auto: t('themeAuto'), light: t('themeLight'), dark: t('themeDark') };
   opts.append(
     ...THEMES.map((v) =>
-      h('i', {
+      opt({
         data: { v },
         onclick: () => {
           // 先在这个窗口套上,不等存储的变化绕一圈回来;别的窗口收到变化后跟着换(见 events.js)
@@ -328,7 +333,7 @@ function themePicker() {
     )
   );
   paint(themePref);
-  return h('div', { class: 'theme-pick', title: t('themeTip') }, icon('contrast'), h('span', { class: 'label' }, t('appearance')), opts);
+  return h('div', { class: 'theme-pick', role: 'group', 'aria-label': t('appearance'), title: t('themeTip') }, icon('contrast'), h('span', { class: 'label', 'aria-hidden': 'true' }, t('appearance')), opts);
 }
 
 // 字体:默认、今楷(仓耳今楷,和主页一样)。今楷要下载(见 font.js):第一次点的时候下,这一项上显示进度;
@@ -338,7 +343,7 @@ let fontProgress = () => {};
 function fontPicker() {
   const opts = h('span', { class: 'opts' });
   const LABEL = { default: t('fontDefault'), kai: t('fontKai') };
-  const paint = (v) => opts.querySelectorAll('i').forEach((el) => el.classList.toggle('on', el.dataset.v === v));
+  const paint = (v) => opts.querySelectorAll('button').forEach((el) => mark(el, el.dataset.v === v));
   const kai = () => opts.querySelector('[data-v="kai"]');
   const showProgress = (ratio) => {
     kai().classList.toggle('busy', fontBusy);
@@ -367,26 +372,23 @@ function fontPicker() {
     chrome.storage.local.set({ font: v });
     paint(v);
   };
-  opts.append(...FONTS.map((v) => h('i', { data: { v }, onclick: () => choose(v) }, LABEL[v])));
+  opts.append(...FONTS.map((v) => opt({ data: { v }, onclick: () => choose(v) }, LABEL[v])));
   // 菜单重新打开时这一行是新画的:进度报给现在这一行
   fontProgress = (ratio) => opts.isConnected && showProgress(ratio);
   paint(fontPref);
   if (fontBusy) showProgress(null);
-  return h('div', { class: 'font-pick', title: t('fontTip') }, icon('type'), h('span', { class: 'label' }, t('font')), opts);
+  return h('div', { class: 'font-pick', role: 'group', 'aria-label': t('font'), title: t('fontTip') }, icon('type'), h('span', { class: 'label', 'aria-hidden': 'true' }, t('font')), opts);
 }
 
 const SPONSOR_URL = 'https://github.com/sponsors/winzipsdo';
 
 // 右下角的设置按钮:界面语言、外观(浅色 / 深色)、字体、足迹显示几个、落叶多久落一片,以及赞助入口。语言存到 chrome.storage.local,所有窗口的侧边栏收到变化后一起换(见 events.js)
-export function settingsMenu(e) {
+export function settingsMenu(btn) {
   // 贴着按钮上方、右对齐弹出,不盖住底部这一行
-  const anchor = e.currentTarget.getBoundingClientRect();
-  const pick = (value, label) => ({ icon: langPref() === value ? 'check' : null, label, run: () => chrome.storage.local.set({ lang: value }) });
-  showMenu(e, [
-    { header: t('language') },
-    pick('auto', t('langAuto')),
-    pick('zh', LANGS.zh),
-    pick('en', LANGS.en),
+  const anchor = btn.getBoundingClientRect();
+  const pick = (value, label) => ({ icon: langPref() === value ? 'check' : null, label, checked: langPref() === value, run: () => chrome.storage.local.set({ lang: value }) });
+  showMenu({ clientX: anchor.left, clientY: anchor.top, preventDefault() {} }, [
+    { group: t('language'), items: [pick('auto', t('langAuto')), pick('zh', LANGS.zh), pick('en', LANGS.en)] },
     '-',
     // 几个选择条放进同一个网格:图标、名字、选项各占一列,⊘ 和右边缘都对齐
     { el: h('div', { class: 'picks' }, themePicker(), fontPicker(), trailPicker(), leafPicker()) },
@@ -406,9 +408,9 @@ function ago(seconds) {
 
 // 最近关闭的标签页:用 Chrome 自己的记录(只有本次启动以来的),不分空间;整个窗口的关闭记录跳过。
 // 点一下用 Chrome 的方式恢复(保留前进后退记录),恢复出来的标签页归入当前空间
-export async function recentMenu(e) {
+export async function recentMenu(btn) {
   // 列表贴着按钮上方、左对齐弹出,不盖住底部这一行(按钮的位置要在等待之前记下)
-  const anchor = e.currentTarget.getBoundingClientRect();
+  const anchor = btn.getBoundingClientRect();
   const pos = { clientX: anchor.left, clientY: anchor.top, preventDefault() {} };
   const closed = (await chrome.sessions.getRecentlyClosed({ maxResults: 25 }).catch(() => [])).filter((s) => s.tab).slice(0, 10);
   showMenu(pos, [

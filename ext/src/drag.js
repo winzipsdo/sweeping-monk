@@ -1,15 +1,15 @@
 // 拖拽:标签页排序和嵌套、拖进收藏夹或固定标签、拖到空间圆点上。收藏、固定标签(可以多选)和文件夹的拖动都可以撤销。
 
-import { detachItems, itemFromTab, movedText, moveWithUndo, placesOf, removeItems } from './items.js?v=bf327012';
-import { dropBefore, dropInto, isFolder, splitPartners } from './logic.js?v=bf327012';
-import { moveUnit, moveUnits } from './splits.js?v=bf327012';
-import { render, schedule } from './render.js?v=bf327012';
-import { h, icon } from './dom.js?v=bf327012';
-import { t } from './i18n.js?v=bf327012';
-import { activeSpace, dragging, findItem, listedParent, listedTabs, pinPicked, renderPending, save, selectedIds, setDragging, setTabParent, state, subtreeIds, tabParent, tabs, takeItem, visibleTabs } from './store.js?v=bf327012';
-import { switchSpace } from './spaces.js?v=bf327012';
-import { canSplit, moveTabToSpace, pairable, splitTabs } from './tabs.js?v=bf327012';
-import { hideMenu, pushUndo } from './ui.js?v=bf327012';
+import { detachItems, itemFromTab, movedText, moveWithUndo, placesOf, removeItems } from './items.js?v=8e21e59c';
+import { dropBefore, dropInto, isFolder, splitPartners } from './logic.js?v=8e21e59c';
+import { moveUnit, moveUnits } from './splits.js?v=8e21e59c';
+import { render, schedule } from './render.js?v=8e21e59c';
+import { h, icon } from './dom.js?v=8e21e59c';
+import { t } from './i18n.js?v=8e21e59c';
+import { activeSpace, dragging, findItem, listedParent, listedTabs, pinPicked, renderPending, save, selectedIds, setDragging, setTabParent, state, subtreeIds, tabParent, tabs, takeItem, visibleTabs } from './store.js?v=8e21e59c';
+import { switchSpace } from './spaces.js?v=8e21e59c';
+import { canSplit, moveTabToSpace, pairable, splitTabs } from './tabs.js?v=8e21e59c';
+import { hideMenu, pushUndo } from './ui.js?v=8e21e59c';
 
 function clearMarks() {
   for (const el of document.querySelectorAll('.split-hint')) el.remove();

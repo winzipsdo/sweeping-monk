@@ -1,6 +1,6 @@
 // 主页的脚本:语言和深浅色、在线试用和任务清单、功能片段滚到时才播放、复制命令、开头横线上的落叶。
 
-import { mountDemo } from './demo/demo.js?v=d19f3c79';
+import { mountDemo } from './demo/demo.js?v=c8a7c369';
 
 const root = document.documentElement;
 const zh = root.dataset.lang === 'zh';
@@ -25,24 +25,14 @@ const store = {
 
 document.getElementById('lang').addEventListener('click', () => store.set('lang', zh ? 'en' : 'zh'));
 
-// 第一次来、浏览器语言和这个页面不一样:顶上提示一句有另一种语言的版本。只提示不跳转,
-// 搜索引擎的爬虫(浏览器语言多半是英文)照样能收录中文页
-const browserLang = /^zh\b/i.test(navigator.language) ? 'zh' : 'en';
-if (browserLang !== root.dataset.lang && !store.get('lang')) {
-  const bar = document.createElement('div');
-  bar.className = 'lang-hint';
-  bar.lang = browserLang === 'zh' ? 'zh-CN' : 'en';
-  bar.innerHTML =
-    browserLang === 'zh'
-      ? '<span>这个页面有中文版。<a href="../">看中文版</a></span><button type="button" aria-label="关闭">×</button>'
-      : '<span>This page is also available in English. <a href="en/">View in English</a></span><button type="button" aria-label="Close">×</button>';
-  bar.querySelector('a').addEventListener('click', () => store.set('lang', browserLang));
-  bar.querySelector('button').addEventListener('click', () => {
-    store.set('lang', root.dataset.lang);
-    bar.remove();
-  });
-  document.body.prepend(bar);
-}
+// 第一次来、浏览器语言和这个页面不一样时顶上那句「有另一种语言的版本」:提示条写在页面里,
+// 显不显示由页面开头的脚本在画出来之前定(<html data-hint>),这里只处理点击
+const hint = document.querySelector(`.lang-hint[data-l="${root.dataset.lang}"]`);
+hint.querySelector('a').addEventListener('click', () => store.set('lang', zh ? 'en' : 'zh'));
+hint.querySelector('button').addEventListener('click', () => {
+  store.set('lang', root.dataset.lang);
+  delete root.dataset.hint;
+});
 
 // ---------- 浅色 / 深色:默认跟随系统,点右上角的按钮在两者之间切换,记住选择(页面开头的脚本会先套上) ----------
 
@@ -54,6 +44,9 @@ function showTheme() {
   const toDark = themeNow() === 'light';
   themeBtn.setAttribute('aria-label', zh ? (toDark ? '切换到深色' : '切换到浅色') : toDark ? 'Switch to dark' : 'Switch to light');
   themeBtn.title = themeBtn.getAttribute('aria-label');
+  // 手机浏览器地址栏的颜色(<meta name="theme-color">,按系统深浅各一个)也跟着手动选的走:两个都设成现在的底色(--paper)
+  const paper = getComputedStyle(root).getPropertyValue('--paper').trim();
+  if (paper) for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.content = paper;
 }
 themeBtn.addEventListener('click', () => {
   const next = themeNow() === 'dark' ? 'light' : 'dark';
@@ -171,24 +164,58 @@ for (const btn of document.querySelectorAll('[data-task]')) {
 }
 
 // ---------- 功能演示的片段:滚到时才加载、播放,滚走就停;系统开了「减少动态效果」时不自动播,显示播放控件 ----------
+// 图片(data-poster)也是快滚到时才设上,打开页面时不用先下载它们。
+// 一直重复播放的片段要能停下来(WCAG 2.2.2):点一下,或者 Tab 选中后按空格/回车,暂停或接着播;自己停下的,滚回来也不再自动播
 
 const clips = [...document.querySelectorAll('video.clip')];
+const showPoster = (v) => v.dataset.poster && (v.poster = v.dataset.poster);
 if (calm || !('IntersectionObserver' in window)) {
   for (const v of clips) {
+    showPoster(v);
     v.controls = true;
     v.preload = 'metadata';
   }
 } else {
+  const near = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        showPoster(e.target);
+        near.unobserve(e.target);
+      }
+    },
+    { rootMargin: '100% 0px' }
+  );
+  const stopped = new WeakSet();
   const watch = new IntersectionObserver(
     (entries) => {
       for (const e of entries) {
-        if (e.isIntersecting) e.target.play().catch(() => {});
+        if (e.isIntersecting && !stopped.has(e.target)) e.target.play().catch(() => {});
         else e.target.pause();
       }
     },
     { threshold: 0.25 }
   );
-  for (const v of clips) watch.observe(v);
+  const toggle = (v) => {
+    if (v.paused) {
+      stopped.delete(v);
+      v.play().catch(() => {});
+    } else {
+      stopped.add(v);
+      v.pause();
+    }
+  };
+  for (const v of clips) {
+    near.observe(v);
+    watch.observe(v);
+    v.tabIndex = 0;
+    v.addEventListener('click', () => toggle(v));
+    v.addEventListener('keydown', (e) => {
+      if (e.key !== ' ' && e.key !== 'Enter') return;
+      e.preventDefault();
+      toggle(v);
+    });
+  }
 }
 
 // ---------- 复制命令 ----------

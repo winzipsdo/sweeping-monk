@@ -1,14 +1,14 @@
 // 固定标签里的文件夹:{ id, folder: true, name, open, noHistory?, items: [项] }。
 // 文件夹只放在空间的固定区顶层,里面只放固定项,不再嵌套。
 
-import { t } from './i18n.js?v=bf327012';
-import { isFolder } from './logic.js?v=bf327012';
-import { render } from './render.js?v=bf327012';
-import { closeItemTab, detachTab } from './items.js?v=bf327012';
-import { h } from './dom.js?v=bf327012';
-import { activeSpace, bind, findItem, save, setBind, setPressing, setRenderHeld, setTabAlias, setTabSpace, state, tabs, takeItem, uid, unbind, windowId } from './store.js?v=bf327012';
-import { createTab, returnBeforeClose } from './tabs.js?v=bf327012';
-import { ask, pushUndo, toast } from './ui.js?v=bf327012';
+import { t } from './i18n.js?v=8e21e59c';
+import { isFolder } from './logic.js?v=8e21e59c';
+import { render } from './render.js?v=8e21e59c';
+import { closeItemTab, detachTab } from './items.js?v=8e21e59c';
+import { h } from './dom.js?v=8e21e59c';
+import { activeSpace, bind, findItem, save, setBind, setPressing, setRenderHeld, setTabAlias, setTabSpace, state, tabs, takeItem, uid, unbind, windowId } from './store.js?v=8e21e59c';
+import { createTab, returnBeforeClose } from './tabs.js?v=8e21e59c';
+import { ask, pushUndo, toast } from './ui.js?v=8e21e59c';
 
 export function findFolder(id) {
   for (const space of state.spaces) {

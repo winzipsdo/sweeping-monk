@@ -131,6 +131,8 @@ const MESSAGES = {
     leaves: '落叶',
     leavesTip: '很久没进去过的标签页上会慢慢落上叶子:离开满一天落第一片,之后每隔这么久再落一片,最多 12 片。鼠标在上面左右来回扫几下就能扫干净;点最左边的 ⊘ 就不落',
     leavesOff: '不落叶',
+    // 右键菜单的名字(读屏念);按钮打开的菜单用按钮的名字
+    menuActions: '操作',
 
     // 对话框
     save: '保存',
@@ -149,8 +151,12 @@ const MESSAGES = {
     newFolderTitle: '新建文件夹',
     renameFolderTitle: '重命名文件夹',
     deleteSpaceConfirm: '删除空间「{name}」?其中的固定标签也会被移除,已打开的标签页会并入当前空间。',
+    // 空间颜色的色块(读屏念),顺序和 store.js 的 COLORS 一致
+    colorName: ({ n }) => ['蓝色', '红色', '橙色', '黄色', '绿色', '青色', '紫色', '灰色'][n],
 
     // 提示条
+    // 读屏念提示条时:有按钮(比如「撤销」)就在后面加一句,不念按钮名
+    toastWithAction: '{text},有可用操作',
     undo: '撤销',
     undone: '已撤销',
     nothingToUndo: '没有可撤销的操作',
@@ -310,6 +316,7 @@ const MESSAGES = {
     leaves: 'Fallen leaves',
     leavesTip: 'Tabs you haven’t visited in a while slowly gather leaves: the first after a day away, then one more every this often, up to 12. Sweep the mouse back and forth over them to clear them; click ⊘ on the left to turn it off',
     leavesOff: 'Off',
+    menuActions: 'Actions',
 
     save: 'Save',
     cancel: 'Cancel',
@@ -327,7 +334,9 @@ const MESSAGES = {
     newFolderTitle: 'New folder',
     renameFolderTitle: 'Rename folder',
     deleteSpaceConfirm: 'Delete space “{name}”? Its pinned tabs will be removed; its open tabs will move to the current space.',
+    colorName: ({ n }) => ['Blue', 'Red', 'Orange', 'Yellow', 'Green', 'Cyan', 'Purple', 'Grey'][n],
 
+    toastWithAction: '{text}. Actions available',
     undo: 'Undo',
     undone: 'Undone',
     nothingToUndo: 'Nothing to undo',

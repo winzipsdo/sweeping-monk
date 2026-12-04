@@ -46,7 +46,7 @@
 <link data-l="en" rel="preload" href="assets/fonts/serif.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="demo/demo.css">
-<link rel="modulepreload" href="demo/demo.js">
+<link rel="modulepreload" href="demo/demo.js" fetchpriority="low">
 <script>
   // 上次选过另一种语言（右上角的链接），或者旧链接带着 ?lang=，就跳到那种语言的页面。
   // 搜索引擎的爬虫没有这些记录，不会被带走，两个页面都能各自被收录
@@ -59,6 +59,9 @@
     } catch {}
     if (want === 'en' && here === 'zh') location.replace('en/' + location.hash);
     if (want === 'zh' && here === 'en') location.replace('../' + location.hash);
+    // 第一次来、浏览器语言和这个页面不一样：亮出 <body> 开头那条提示（.lang-hint）。在画出来之前定下来，
+    // 不会先画好页面再插进一条，把整页往下移（CLS）。只提示不跳转，爬虫（浏览器语言多半是英文）照样能收录中文页
+    if (!want && (/^zh\b/i.test(navigator.language) ? 'zh' : 'en') !== here) document.documentElement.dataset.hint = '';
     // 右上角选过浅色或深色：在画出来之前就套上，免得先闪一下系统的颜色
     try {
       const theme = localStorage.getItem('theme');
@@ -66,8 +69,13 @@
     } catch {}
   })();
 </script>
+<!-- 关了脚本时试用跑不起来，不给它留出那么高的地方（.demo-host 的 min-height） -->
+<noscript><style>.demo-host { min-height: 0; }</style></noscript>
 </head>
 <body>
+<!-- 浏览器语言和页面不一样时顶上的一句提示：写死在这里，开头的脚本设 <html data-hint> 才显示，点击由 main.js 处理 -->
+<div class="lang-hint" data-l="zh" lang="en" hidden><span>This page is also available in English. <a href="en/" hreflang="en">View in English</a></span><button type="button" aria-label="Close">×</button></div>
+<div class="lang-hint" data-l="en" lang="zh-CN" hidden><span>这个页面有中文版。<a href="../" hreflang="zh-CN">看中文版</a></span><button type="button" aria-label="关闭">×</button></div>
 <div class="page">
 
 <header class="top">
@@ -84,7 +92,7 @@
     <h1><span data-l="zh"><em>赭</em><small>zhě</small></span><span data-l="en">Sweeping <em>Monk</em></span></h1>
     <p class="lead"><span data-l="zh">扫地，也扫心地。标签页竖着排进 Chrome 的侧边栏，各安其位：分空间，带子标签，和顶部的标签栏双向同步。</span><span data-l="en">Sweep the tabs, settle the mind. Your tabs stacked in Chrome's side panel, each in its place: split into spaces, nested under the page they came from, in two-way sync with the tab strip.</span></p>
     <dl class="specs">
-      <div><dt><span data-l="zh">浏览器</span><span data-l="en">Browser</span></dt><dd>Chrome 116+</dd></div>
+      <div><dt><span data-l="zh">浏览器</span><span data-l="en">Browser</span></dt><dd>Chrome 155+</dd></div>
       <div><dt><span data-l="zh">依赖</span><span data-l="en">Dependencies</span></dt><dd>0</dd></div>
       <div><dt><span data-l="zh">数据</span><span data-l="en">Data</span></dt><dd><span data-l="zh">只在本机</span><span data-l="en">Stays on your device</span></dd></div>
       <div><dt><span data-l="zh">代码</span><span data-l="en">Code</span></dt><dd><span data-l="zh">原生 JS / CSS，不用编译</span><span data-l="en">Plain JS / CSS, nothing to build</span></dd></div>
@@ -114,6 +122,7 @@
     </div>
   </section>
 
+  <!-- 片段的图片写在 data-poster 里：快滚到时 main.js 才设成 poster，打开页面时不用先下载它们 -->
   <section id="features">
     <header class="sec">
       <h2><span data-l="zh">三件要紧的事</span><span data-l="en">Three things that matter</span></h2>
@@ -127,8 +136,8 @@
         <button class="more" type="button" data-task="drag"><span data-l="zh">在上面试试：拖动一个标签页</span><span data-l="en">Try it above: drag a tab</span></button>
       </div>
       <div class="shot">
-        <video data-l="zh" class="clip" width="1720" height="1190" poster="assets/readme/zh/sync.webp" muted loop playsinline preload="none" aria-label="在侧边栏里拖动，顶部标签栏跟着变；在顶部拖动，侧边栏也跟着变"><source src="assets/readme/zh/sync.webm" type="video/webm"><source src="assets/readme/zh/sync.mp4" type="video/mp4"></video>
-        <video data-l="en" class="clip" width="1720" height="1190" poster="assets/readme/en/sync.webp" muted loop playsinline preload="none" aria-label="Dragging in the sidebar moves the tab strip, and the other way round"><source src="assets/readme/en/sync.webm" type="video/webm"><source src="assets/readme/en/sync.mp4" type="video/mp4"></video>
+        <video data-l="zh" class="clip" width="1720" height="1190" data-poster="assets/readme/zh/sync.webp" muted loop playsinline preload="none" aria-label="在侧边栏里拖动，顶部标签栏跟着变；在顶部拖动，侧边栏也跟着变"><source src="assets/readme/zh/sync.webm" type="video/webm"><source src="assets/readme/zh/sync.mp4" type="video/mp4"></video>
+        <video data-l="en" class="clip" width="1720" height="1190" data-poster="assets/readme/en/sync.webp" muted loop playsinline preload="none" aria-label="Dragging in the sidebar moves the tab strip, and the other way round"><source src="assets/readme/en/sync.webm" type="video/webm"><source src="assets/readme/en/sync.mp4" type="video/mp4"></video>
       </div>
     </article>
     <article class="feat">
@@ -139,8 +148,8 @@
         <button class="more" type="button" data-task="space"><span data-l="zh">在上面试试：点顶部的「工作」分组</span><span data-l="en">Try it above: open the "Work" group up top</span></button>
       </div>
       <div class="shot">
-        <video data-l="zh" class="clip" width="1720" height="1190" poster="assets/readme/zh/spaces.webp" muted loop playsinline preload="none" aria-label="点开顶部折叠的分组或底部圆点，切换空间"><source src="assets/readme/zh/spaces.webm" type="video/webm"><source src="assets/readme/zh/spaces.mp4" type="video/mp4"></video>
-        <video data-l="en" class="clip" width="1720" height="1190" poster="assets/readme/en/spaces.webp" muted loop playsinline preload="none" aria-label="Open a collapsed group up top, or click a dot, to switch spaces"><source src="assets/readme/en/spaces.webm" type="video/webm"><source src="assets/readme/en/spaces.mp4" type="video/mp4"></video>
+        <video data-l="zh" class="clip" width="1720" height="1190" data-poster="assets/readme/zh/spaces.webp" muted loop playsinline preload="none" aria-label="点开顶部折叠的分组或底部圆点，切换空间"><source src="assets/readme/zh/spaces.webm" type="video/webm"><source src="assets/readme/zh/spaces.mp4" type="video/mp4"></video>
+        <video data-l="en" class="clip" width="1720" height="1190" data-poster="assets/readme/en/spaces.webp" muted loop playsinline preload="none" aria-label="Open a collapsed group up top, or click a dot, to switch spaces"><source src="assets/readme/en/spaces.webm" type="video/webm"><source src="assets/readme/en/spaces.mp4" type="video/mp4"></video>
       </div>
     </article>
     <article class="feat">
@@ -151,8 +160,8 @@
         <button class="more" type="button" data-task="leaves"><span data-l="zh">在上面试试：扫一扫 Hacker News</span><span data-l="en">Try it above: sweep Hacker News</span></button>
       </div>
       <div class="shot">
-        <video data-l="zh" class="clip" width="1280" height="796" poster="assets/readme/zh/leaves.webp" muted loop playsinline preload="none" aria-label="鼠标左右扫几下，把落叶扫干净"><source src="assets/readme/zh/leaves.webm" type="video/webm"><source src="assets/readme/zh/leaves.mp4" type="video/mp4"></video>
-        <video data-l="en" class="clip" width="1280" height="796" poster="assets/readme/en/leaves.webp" muted loop playsinline preload="none" aria-label="Sweep the mouse back and forth to clear the leaves"><source src="assets/readme/en/leaves.webm" type="video/webm"><source src="assets/readme/en/leaves.mp4" type="video/mp4"></video>
+        <video data-l="zh" class="clip" width="1280" height="796" data-poster="assets/readme/zh/leaves.webp" muted loop playsinline preload="none" aria-label="鼠标左右扫几下，把落叶扫干净"><source src="assets/readme/zh/leaves.webm" type="video/webm"><source src="assets/readme/zh/leaves.mp4" type="video/mp4"></video>
+        <video data-l="en" class="clip" width="1280" height="796" data-poster="assets/readme/en/leaves.webp" muted loop playsinline preload="none" aria-label="Sweep the mouse back and forth to clear the leaves"><source src="assets/readme/en/leaves.webm" type="video/webm"><source src="assets/readme/en/leaves.mp4" type="video/mp4"></video>
       </div>
     </article>
   </section>
@@ -182,7 +191,7 @@
   <section id="install">
     <header class="sec">
       <h2><span data-l="zh">安装</span><span data-l="en">Install</span></h2>
-      <p><span data-l="zh">从源码装：零依赖，仓库就是插件本身。需要 Chrome 116 或更高版本，暂时还没上架应用商店。</span><span data-l="en">Install from source: zero dependencies, the repository is the extension. Requires Chrome 116 or later; not on the Chrome Web Store yet.</span></p>
+      <p><span data-l="zh">从源码装：零依赖，仓库就是插件本身。需要 Chrome 155 或更高版本，暂时还没上架应用商店。</span><span data-l="en">Install from source: zero dependencies, the repository is the extension. Requires Chrome 155 or later; not on the Chrome Web Store yet.</span></p>
     </header>
     <div class="code">
       <p class="c"><span data-l="zh"># 一、克隆仓库。不用 git 的话，从 Releases 下载 zip 解压也一样</span><span data-l="en"># 1. Clone the repository. No git? Download the zip from Releases and unzip it</span></p>
@@ -237,16 +246,15 @@
     </header>
     <p class="statement"><span data-l="zh">不收集，不上传，没有统计，没有第三方脚本。一切都留在你的浏览器里，<em>卸载即删除</em>。</span><span data-l="en">Nothing collected, nothing uploaded, no analytics, no third-party scripts. Everything stays in your browser and <em>goes when you uninstall</em>.</span></p>
     <p class="sub"><span data-l="zh">每项权限用来做什么，都写在这里。</span><span data-l="en">What each permission is for, all written down here.</span> <a href="https://github.com/winzipsdo/sweeping-monk/blob/main/PRIVACY.md"><span data-l="zh">完整的隐私政策</span><span data-l="en">The full privacy policy</span></a></p>
-    <p class="sub"><span data-l="zh">只有一处会联网，而且要你自己点：在设置里把字体换成「今楷」时，它从这个网站下载一次字体文件，存在本机，之后不再联网。</span><span data-l="en">It goes online in exactly one case, and only when you ask: switch the font to JinKai in settings and it downloads the font file once from this site, keeps it on your device, and fetches nothing after that.</span></p>
+    <p class="sub"><span data-l="zh">除了加载网站图标，只有一处会联网，而且要你自己点：在设置里把字体换成「今楷」时，它从这个网站下载一次字体文件，存在本机，之后不再联网。</span><span data-l="en">Apart from loading site icons, it goes online in exactly one case, and only when you ask: switch the font to JinKai in settings and it downloads the font file once from this site, keeps it on your device, and fetches nothing after that.</span></p>
     <dl class="rows perms">
       <div><dt>sidePanel</dt><dd><span data-l="zh">全部界面都显示在浏览器侧边栏里。</span><span data-l="en">The whole interface lives in the side panel.</span></dd></div>
       <div><dt>tabs</dt><dd><span data-l="zh">读取标签页的标题、网址和图标来列出它们，并执行切换、移动、关闭、新建。</span><span data-l="en">Listing tabs (title, URL, icon) and switching, moving, closing and opening them.</span></dd></div>
       <div><dt>storage</dt><dd><span data-l="zh">在本地保存空间、收藏夹、固定标签、别名，以及重启后恢复用的标签页状态。</span><span data-l="en">Saving spaces, favorites, pinned tabs, aliases and tab state for restoring after a restart.</span></dd></div>
-      <div><dt>favicon</dt><dd><span data-l="zh">显示收藏夹和固定标签的网站图标。</span><span data-l="en">Showing site icons for favorites and pinned tabs.</span></dd></div>
+      <div><dt>favicon</dt><dd><span data-l="zh">用 Chrome 本地存的网站图标，给收藏夹、固定标签、历史搜索结果、「最近关闭」和没有自带图标的标签页显示图标。</span><span data-l="en">Showing site icons from Chrome's local icon cache for favorites, pinned tabs, history results, Recently closed and tabs without an icon of their own.</span></dd></div>
       <div><dt>search</dt><dd><span data-l="zh">在搜索栏输入关键词回车时，用浏览器的默认搜索引擎搜索。</span><span data-l="en">Searching with your default engine from the search box.</span></dd></div>
-      <div><dt>clipboardWrite</dt><dd><span data-l="zh">「复制链接地址」时把网址写入剪贴板，不读取剪贴板。</span><span data-l="en">"Copy link address". The clipboard is never read.</span></dd></div>
-      <div><dt>sessions</dt><dd><span data-l="zh">撤销「关闭标签页」时，从最近关闭的记录里恢复它。</span><span data-l="en">Restoring closed tabs on undo.</span></dd></div>
-      <div><dt>history</dt><dd><span data-l="zh">搜索时列出最近 30 天里匹配的网页；「不记录历史」的空间里，删除刚访问的网址。只在本地读，不上传。</span><span data-l="en">Listing matching pages from the last 30 days when you search, and removing pages just visited in no-history spaces. Read locally, never sent anywhere.</span></dd></div>
+      <div><dt>sessions</dt><dd><span data-l="zh">撤销「关闭标签页」时，从最近关闭的记录里恢复它；左下角「最近关闭」里列出最近关上的标签页，点一下重新打开。</span><span data-l="en">Restoring closed tabs on undo, and listing recently closed tabs under Recently closed (bottom left) to reopen them.</span></dd></div>
+      <div><dt>history</dt><dd><span data-l="zh">搜索时列出最近 30 天里匹配的网页，点 × 删掉某一条；「不记录历史」的空间和文件夹里，删除刚从里面访问的网址，刚打开这个设置时里面开着的网页也一起删掉。按网址删，这个网址以前的访问记录也会删掉。只在本地读，不上传。</span><span data-l="en">Listing matching pages from the last 30 days when you search, deleting one with ×, and removing the pages just visited from no-history spaces and folders; turning no-history on also removes the pages open there right away. Removal is by URL, so all past visits to that URL go too. Read locally, never sent anywhere.</span></dd></div>
       <div><dt>webNavigation</dt><dd><span data-l="zh">判断新标签页是不是从某个页面里的链接打开的，以及它的地址是否已经开着。</span><span data-l="en">Telling whether a new tab was opened from a link on a page, and whether its address is already open.</span></dd></div>
       <div><dt>tabGroups</dt><dd><span data-l="zh">把每个空间显示成顶部标签栏里的一个分组，切换空间时折叠其他空间的分组。</span><span data-l="en">Showing each space as a tab group in Chrome's tab strip and collapsing the other spaces.</span></dd></div>
     </dl>
@@ -295,6 +303,6 @@
 </footer>
 
 </div>
-<script type="module" src="main.js"></script>
+<script type="module" src="main.js" fetchpriority="low"></script>
 </body>
 </html>

@@ -2,11 +2,11 @@
 // 选中框的样子参考 Switch:蓝青色的粗边框来回呼吸,移到新的项上轻轻一弹;往走不过去的方向按,选中的项朝那边晃一下。
 // 鼠标一动就收起选中框;重画后按 kind + id 找回原来的项,找不到(比如刚关掉)就落在同一位置附近的项上。
 
-import { $ } from './dom.js?v=bf327012';
-import { t } from './i18n.js?v=bf327012';
-import { selectedIds, visibleTabs } from './store.js?v=bf327012';
-import { closeWithUndo } from './tabs.js?v=bf327012';
-import { hideMenu, openSearch } from './ui.js?v=bf327012';
+import { $ } from './dom.js?v=8e21e59c';
+import { t } from './i18n.js?v=8e21e59c';
+import { selectedIds, visibleTabs } from './store.js?v=8e21e59c';
+import { closeWithUndo } from './tabs.js?v=8e21e59c';
+import { enterMenu, menuOpen, openSearch } from './ui.js?v=8e21e59c';
 
 let cursor = null; // { kind, id, index }
 
@@ -121,7 +121,14 @@ const DIRS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 
 
 export function bindKeys() {
   document.addEventListener('keydown', (e) => {
-    if (e.target.closest?.('input, textarea, dialog') || $('#dlg').open) return;
+    // 菜单里的按键交给菜单自己(focusgroup 的方向键、Esc 关闭):这里一 preventDefault,方向键就不动了
+    if (e.target.closest?.('input, textarea, dialog, #menu') || $('#dlg').open) return;
+    // 菜单开着、焦点还不在菜单里(用鼠标右键打开的):上下键、Home/End 进入菜单,左右键不动
+    if (menuOpen() && !e.metaKey && !e.ctrlKey && !e.altKey && /^(Arrow(Up|Down|Left|Right)|Home|End)$/.test(e.key)) {
+      e.preventDefault();
+      if (!/Left|Right/.test(e.key)) enterMenu(e.key === 'ArrowUp' || e.key === 'End');
+      return;
+    }
     // 展开搜索:/ 或 ⌘F / Ctrl+F
     if (e.key === '/' || ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'f')) {
       e.preventDefault();
@@ -132,11 +139,10 @@ export function bindKeys() {
     const dir = DIRS[e.key];
     if (dir) {
       e.preventDefault();
-      hideMenu();
       return move(dir, e.repeat);
     }
     const el = current();
-    // 多选了几个标签页(Shift/⌘ 点击):Delete 把选中的一起关掉,和右键菜单里的「关闭」一样可以撤销。
+    // 多选了几个标签页(Shift/⌘ 点击):Delete 把选中的一起关掉,可以撤销。
     // 键盘选中框在别的项上时还是只关那一项
     if (e.key === 'Delete' || e.key === 'Backspace') {
       const picked = selectedIds();
@@ -159,7 +165,8 @@ export function bindKeys() {
       e.preventDefault();
       el.querySelector('[data-act="close"]')?.click();
     } else if (e.key === 'Escape') {
-      hideCursor();
+      // 菜单开着时 Esc 只关菜单(浏览器做),选中框留着,关上后接着用方向键
+      if (!menuOpen()) hideCursor();
     } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
       // 菜单键:在选中的项上打开右键菜单
       e.preventDefault();

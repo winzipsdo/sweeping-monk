@@ -42,7 +42,7 @@
       "url": "https://winzipsdo.github.io/sweeping-monk/en/",
       "applicationCategory": "BrowserApplication",
       "applicationSubCategory": "Chrome extension",
-      "operatingSystem": "Chrome 116+",
+      "operatingSystem": "Chrome 155+",
       "softwareVersion": "1.10.0",
       "downloadUrl": "https://github.com/winzipsdo/sweeping-monk/releases/latest",
       "license": "https://github.com/winzipsdo/sweeping-monk/blob/main/LICENSE",
@@ -77,9 +77,9 @@
 <link rel="icon" href="../assets/logo.svg?v=a2a8db2f" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../icons/128.png">
 <link data-l="en" rel="preload" href="../assets/fonts/serif.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=f58c5aac">
+<link rel="stylesheet" href="../style.css?v=35f58abb">
 <link rel="stylesheet" href="../demo/demo.css?v=b4bb5681">
-<link rel="modulepreload" href="../demo/demo.js?v=d19f3c79">
+<link rel="modulepreload" href="../demo/demo.js?v=c8a7c369" fetchpriority="low">
 <script>
   // 上次选过另一种语言（右上角的链接），或者旧链接带着 ?lang=，就跳到那种语言的页面。
   // 搜索引擎的爬虫没有这些记录，不会被带走，两个页面都能各自被收录
@@ -92,6 +92,9 @@
     } catch {}
     if (want === 'en' && here === 'zh') location.replace('en/' + location.hash);
     if (want === 'zh' && here === 'en') location.replace('../' + location.hash);
+    // 第一次来、浏览器语言和这个页面不一样：亮出 <body> 开头那条提示（.lang-hint）。在画出来之前定下来，
+    // 不会先画好页面再插进一条，把整页往下移（CLS）。只提示不跳转，爬虫（浏览器语言多半是英文）照样能收录中文页
+    if (!want && (/^zh\b/i.test(navigator.language) ? 'zh' : 'en') !== here) document.documentElement.dataset.hint = '';
     // 右上角选过浅色或深色：在画出来之前就套上，免得先闪一下系统的颜色
     try {
       const theme = localStorage.getItem('theme');
@@ -99,8 +102,13 @@
     } catch {}
   })();
 </script>
+<!-- 关了脚本时试用跑不起来，不给它留出那么高的地方（.demo-host 的 min-height） -->
+<noscript><style>.demo-host { min-height: 0; }</style></noscript>
 </head>
 <body>
+<!-- 浏览器语言和页面不一样时顶上的一句提示：写死在这里，开头的脚本设 <html data-hint> 才显示，点击由 main.js 处理 -->
+
+<div class="lang-hint" data-l="en" lang="zh-CN" hidden><span>这个页面有中文版。<a href="../" hreflang="zh-CN">看中文版</a></span><button type="button" aria-label="关闭">×</button></div>
 <div class="page">
 
 <header class="top">
@@ -117,7 +125,7 @@
     <h1><span data-l="en">Sweeping <em>Monk</em></span></h1>
     <p class="lead"><span data-l="en">Sweep the tabs, settle the mind. Your tabs stacked in Chrome's side panel, each in its place: split into spaces, nested under the page they came from, in two-way sync with the tab strip.</span></p>
     <dl class="specs">
-      <div><dt><span data-l="en">Browser</span></dt><dd>Chrome 116+</dd></div>
+      <div><dt><span data-l="en">Browser</span></dt><dd>Chrome 155+</dd></div>
       <div><dt><span data-l="en">Dependencies</span></dt><dd>0</dd></div>
       <div><dt><span data-l="en">Data</span></dt><dd><span data-l="en">Stays on your device</span></dd></div>
       <div><dt><span data-l="en">Code</span></dt><dd><span data-l="en">Plain JS / CSS, nothing to build</span></dd></div>
@@ -147,6 +155,7 @@
     </div>
   </section>
 
+  <!-- 片段的图片写在 data-poster 里：快滚到时 main.js 才设成 poster，打开页面时不用先下载它们 -->
   <section id="features">
     <header class="sec">
       <h2><span data-l="en">Three things that matter</span></h2>
@@ -161,7 +170,7 @@
       </div>
       <div class="shot">
         
-        <video data-l="en" class="clip" width="1720" height="1190" poster="../assets/readme/en/sync.webp" muted loop playsinline preload="none" aria-label="Dragging in the sidebar moves the tab strip, and the other way round"><source src="../assets/readme/en/sync.webm" type="video/webm"><source src="../assets/readme/en/sync.mp4?v=aa956529" type="video/mp4"></video>
+        <video data-l="en" class="clip" width="1720" height="1190" data-poster="../assets/readme/en/sync.webp?v=f5c4d4ac" muted loop playsinline preload="none" aria-label="Dragging in the sidebar moves the tab strip, and the other way round"><source src="../assets/readme/en/sync.webm?v=dbcb2263" type="video/webm"><source src="../assets/readme/en/sync.mp4?v=aa956529" type="video/mp4"></video>
       </div>
     </article>
     <article class="feat">
@@ -173,7 +182,7 @@
       </div>
       <div class="shot">
         
-        <video data-l="en" class="clip" width="1720" height="1190" poster="../assets/readme/en/spaces.webp" muted loop playsinline preload="none" aria-label="Open a collapsed group up top, or click a dot, to switch spaces"><source src="../assets/readme/en/spaces.webm" type="video/webm"><source src="../assets/readme/en/spaces.mp4?v=d1333c8a" type="video/mp4"></video>
+        <video data-l="en" class="clip" width="1720" height="1190" data-poster="../assets/readme/en/spaces.webp?v=de1bb792" muted loop playsinline preload="none" aria-label="Open a collapsed group up top, or click a dot, to switch spaces"><source src="../assets/readme/en/spaces.webm?v=4fd8bef5" type="video/webm"><source src="../assets/readme/en/spaces.mp4?v=d1333c8a" type="video/mp4"></video>
       </div>
     </article>
     <article class="feat">
@@ -185,7 +194,7 @@
       </div>
       <div class="shot">
         
-        <video data-l="en" class="clip" width="1280" height="796" poster="../assets/readme/en/leaves.webp" muted loop playsinline preload="none" aria-label="Sweep the mouse back and forth to clear the leaves"><source src="../assets/readme/en/leaves.webm" type="video/webm"><source src="../assets/readme/en/leaves.mp4?v=f932cfb7" type="video/mp4"></video>
+        <video data-l="en" class="clip" width="1280" height="796" data-poster="../assets/readme/en/leaves.webp?v=7dc79815" muted loop playsinline preload="none" aria-label="Sweep the mouse back and forth to clear the leaves"><source src="../assets/readme/en/leaves.webm?v=0d2dc719" type="video/webm"><source src="../assets/readme/en/leaves.mp4?v=f932cfb7" type="video/mp4"></video>
       </div>
     </article>
   </section>
@@ -215,7 +224,7 @@
   <section id="install">
     <header class="sec">
       <h2><span data-l="en">Install</span></h2>
-      <p><span data-l="en">Install from source: zero dependencies, the repository is the extension. Requires Chrome 116 or later; not on the Chrome Web Store yet.</span></p>
+      <p><span data-l="en">Install from source: zero dependencies, the repository is the extension. Requires Chrome 155 or later; not on the Chrome Web Store yet.</span></p>
     </header>
     <div class="code">
       <p class="c"><span data-l="en"># 1. Clone the repository. No git? Download the zip from Releases and unzip it</span></p>
@@ -270,16 +279,15 @@
     </header>
     <p class="statement"><span data-l="en">Nothing collected, nothing uploaded, no analytics, no third-party scripts. Everything stays in your browser and <em>goes when you uninstall</em>.</span></p>
     <p class="sub"><span data-l="en">What each permission is for, all written down here.</span> <a href="https://github.com/winzipsdo/sweeping-monk/blob/main/PRIVACY.md"><span data-l="en">The full privacy policy</span></a></p>
-    <p class="sub"><span data-l="en">It goes online in exactly one case, and only when you ask: switch the font to JinKai in settings and it downloads the font file once from this site, keeps it on your device, and fetches nothing after that.</span></p>
+    <p class="sub"><span data-l="en">Apart from loading site icons, it goes online in exactly one case, and only when you ask: switch the font to JinKai in settings and it downloads the font file once from this site, keeps it on your device, and fetches nothing after that.</span></p>
     <dl class="rows perms">
       <div><dt>sidePanel</dt><dd><span data-l="en">The whole interface lives in the side panel.</span></dd></div>
       <div><dt>tabs</dt><dd><span data-l="en">Listing tabs (title, URL, icon) and switching, moving, closing and opening them.</span></dd></div>
       <div><dt>storage</dt><dd><span data-l="en">Saving spaces, favorites, pinned tabs, aliases and tab state for restoring after a restart.</span></dd></div>
-      <div><dt>favicon</dt><dd><span data-l="en">Showing site icons for favorites and pinned tabs.</span></dd></div>
+      <div><dt>favicon</dt><dd><span data-l="en">Showing site icons from Chrome's local icon cache for favorites, pinned tabs, history results, Recently closed and tabs without an icon of their own.</span></dd></div>
       <div><dt>search</dt><dd><span data-l="en">Searching with your default engine from the search box.</span></dd></div>
-      <div><dt>clipboardWrite</dt><dd><span data-l="en">"Copy link address". The clipboard is never read.</span></dd></div>
-      <div><dt>sessions</dt><dd><span data-l="en">Restoring closed tabs on undo.</span></dd></div>
-      <div><dt>history</dt><dd><span data-l="en">Listing matching pages from the last 30 days when you search, and removing pages just visited in no-history spaces. Read locally, never sent anywhere.</span></dd></div>
+      <div><dt>sessions</dt><dd><span data-l="en">Restoring closed tabs on undo, and listing recently closed tabs under Recently closed (bottom left) to reopen them.</span></dd></div>
+      <div><dt>history</dt><dd><span data-l="en">Listing matching pages from the last 30 days when you search, deleting one with ×, and removing the pages just visited from no-history spaces and folders; turning no-history on also removes the pages open there right away. Removal is by URL, so all past visits to that URL go too. Read locally, never sent anywhere.</span></dd></div>
       <div><dt>webNavigation</dt><dd><span data-l="en">Telling whether a new tab was opened from a link on a page, and whether its address is already open.</span></dd></div>
       <div><dt>tabGroups</dt><dd><span data-l="en">Showing each space as a tab group in Chrome's tab strip and collapsing the other spaces.</span></dd></div>
     </dl>
@@ -328,6 +336,6 @@
 </footer>
 
 </div>
-<script type="module" src="../main.js?v=70ce2032"></script>
+<script type="module" src="../main.js?v=9a4930f9" fetchpriority="low"></script>
 </body>
 </html>

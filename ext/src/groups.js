@@ -4,9 +4,9 @@
 // 不是空间的分组(用户自己建的、别的扩展建的,比如 Claude 的分组)不归这个插件管:
 // 里面的标签页不拆分组、不改折叠,整组放在空间分组的最后面;侧边栏里照常显示在它们原来的空间里。
 
-import { buildLayout, buildTree, domainOrder, groupColor, pinnedItems, splitPartners, tabSpaces } from './logic.js?v=bf327012';
-import { hasPrefix, KEY, PREFIX } from './protocol.js?v=bf327012';
-import { carryPair, moveUnit, moveUnits } from './splits.js?v=bf327012';
+import { buildLayout, buildTree, domainOrder, groupColor, pinnedItems, splitPartners, tabSpaces } from './logic.js?v=8e21e59c';
+import { hasPrefix, KEY, PREFIX } from './protocol.js?v=8e21e59c';
+import { carryPair, moveUnit, moveUnits } from './splits.js?v=8e21e59c';
 
 // 新标签页(Chrome 自己的,和一些替换了新标签页的扩展用的地址)
 const NEW_TAB = /^(chrome|edge):\/\/(newtab|new-tab-page)|^chrome-search:\/\/local-ntp/i;
@@ -16,8 +16,10 @@ let ownUntil = 0;
 const own = (ms = 800) => (ownUntil = Date.now() + ms);
 const isOwn = () => Date.now() < ownUntil;
 
-// tabId -> 上次同步时它所在的空间。分组和这个不一样、而记录的空间没变 = 用户把它拖进了别的分组
-const lastSpace = new Map();
+// 上次同步时标签页所在的空间记在会话存储的 y:<tabId> 里(KEY.synced),分组和它不一样、而记录的空间没变 = 用户把它拖进了别的分组。
+// 不能放在这里的变量里:后台空闲约 30 秒就会被停掉,变量跟着清空,之后被标签栏里的拖动唤醒时就认不出是用户拖的,
+// 会把标签页弹回原来的空间
+const syncedSpace = (all, id) => all[KEY.synced(id)];
 
 // 绑定到收藏/固定项的标签页
 function boundTabs(state, all) {
@@ -62,7 +64,7 @@ async function syncWindow(windowId, state, all) {
     if (!spaceIds.has(cur)) {
       // 还没有空间(或空间已删除):在某个空间的分组里就归它(比如重启后浏览器恢复的分组),否则归当前空间
       set[KEY.space(t.id)] = inGroup ?? state.activeSpaceId;
-    } else if (inGroup && inGroup !== cur && lastSpace.get(t.id) === cur) {
+    } else if (inGroup && inGroup !== cur && syncedSpace(all, t.id) === cur) {
       // 用户在顶部标签栏里把它拖进了别的空间的分组
       set[KEY.space(t.id)] = inGroup;
       remove.push(KEY.parent(t.id));
@@ -76,7 +78,7 @@ async function syncWindow(windowId, state, all) {
   const indexOf = (id) => tabs.find((t) => t.id === id)?.index ?? 0;
   for (const [a, b] of partners) {
     if (a > b || bound.has(a) || bound.has(b) || all[KEY.space(a)] === all[KEY.space(b)]) continue;
-    const moved = (id) => lastSpace.has(id) && lastSpace.get(id) !== all[KEY.space(id)];
+    const moved = (id) => syncedSpace(all, id) != null && syncedSpace(all, id) !== all[KEY.space(id)];
     const [lead, follow] = moved(a) ? [a, b] : moved(b) ? [b, a] : indexOf(a) < indexOf(b) ? [a, b] : [b, a];
     set[KEY.space(follow)] = all[KEY.space(follow)] = all[KEY.space(lead)];
   }
@@ -150,9 +152,14 @@ async function syncWindow(windowId, state, all) {
     }
   }
 
+  // 记下这次同步时各自在哪个空间,和上面的改动一起写;没变的不写。
+  // 这个前缀不在下面 storage.onChanged 的 relevant 里,写它不会再触发一次同步
+  for (const t of tabs) {
+    const sid = all[KEY.space(t.id)];
+    if (!bound.has(t.id) && sid != null && syncedSpace(all, t.id) !== sid) set[KEY.synced(t.id)] = sid;
+  }
   if (Object.keys(set).length) await chrome.storage.session.set(set);
   if (remove.length) await chrome.storage.session.remove(remove);
-  for (const t of tabs) if (!bound.has(t.id)) lastSpace.set(t.id, all[KEY.space(t.id)]);
   return !settled;
 }
 
@@ -269,7 +276,8 @@ export function startGroupSync(serial) {
   });
   chrome.tabGroups.onRemoved.addListener((group) => chrome.storage.session.remove(KEY.group(group.id)));
   chrome.storage.onChanged.addListener((changes, area) => {
-    // 空间设置、空间归属、绑定、父子关系变了都要重排;分组记录和查重标记的变化不用
+    // 空间设置、空间归属、绑定、父子关系变了都要重排;分组记录、查重标记和同步记录(synced)的变化不用,
+    // synced 是每次同步自己写的,放进来就会同步完又触发一次同步
     const keys = Object.keys(changes);
     const relevant = [PREFIX.space, PREFIX.bind, PREFIX.parent];
     if ((area === 'local' && changes.state) || (area === 'session' && keys.some((k) => relevant.some((p) => hasPrefix(k, p))))) schedule();

@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const SITE = fileURLToPath(new URL('../', import.meta.url));
 const hash = (file) => createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 8);
 // 引用:引号里的相对路径,以这些扩展名结尾,后面可能已经有旧的 ?v=
-const REF = /(["'])((?:\.{1,2}\/)?[\w./-]+\.(?:js|css|html|mp4|jpg|svg))(?:\?v=\w+)?\1/g;
+const REF = /(["'])((?:\.{1,2}\/)?[\w./-]+\.(?:js|css|html|mp4|webm|webp|jpg|svg))(?:\?v=\w+)?\1/g;
 
 // 按依赖顺序处理:先处理被引用的文件,它的哈希才包含它自己里面的新版本号
 const SRC = readdirSync(join(SITE, 'ext/src'))

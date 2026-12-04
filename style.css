@@ -89,6 +89,9 @@ a:hover { color: var(--accent); text-decoration-color: currentColor; }
 button { font: inherit; color: inherit; letter-spacing: inherit; border: 0; padding: 0; background: none; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
 h1, h2, h3, p, dl, dd, ol, figure { margin: 0; }
+/* 标题各行长短匀一点,段落末行别只剩一个字;不支持的浏览器照常折行 */
+h1, h2, h3 { text-wrap: balance; }
+p, dd { text-wrap: pretty; }
 b, strong { font-weight: 500; }
 ol { padding: 0; list-style: none; }
 code, kbd { font-family: var(--mono); font-size: 0.86em; letter-spacing: 0; }
@@ -111,10 +114,12 @@ code, kbd { font-family: var(--mono); font-size: 0.86em; letter-spacing: 0; }
 :root[data-theme-now="dark"] #theme .sun { display: block; }
 :root[data-theme-now="dark"] #theme .moon { display: none; }
 
-/* 浏览器语言和页面不一样时,顶上的一句提示(main.js) */
-.lang-hint { display: flex; align-items: center; justify-content: center; gap: 0.8em; padding: 9px 16px; background: var(--sand); color: var(--ink-2); font-size: 13.5px; }
+/* 浏览器语言和页面不一样时,顶上的一句提示:写在页面里,默认藏着;页面开头的脚本在画出来之前设 <html data-hint> 才显示,
+   不会先画好再插进来把整页往下推。直接预览源文件时两种语言的都在,只显示这一页的那条 */
+.lang-hint { display: none; align-items: center; justify-content: center; gap: 0.8em; padding: 9px 16px; background: var(--sand); color: var(--ink-2); font-size: 13.5px; }
 .lang-hint button { width: 24px; height: 24px; border-radius: 50%; color: var(--stone); font-size: 16px; line-height: 1; }
 .lang-hint button:hover { color: var(--ink); }
+:root[data-hint][data-lang="zh"] .lang-hint[data-l="zh"], :root[data-hint][data-lang="en"] .lang-hint[data-l="en"] { display: flex; }
 
 /* 开头 */
 .hero { position: relative; padding: 56px 0 64px; border-bottom: 1px solid var(--line); }
@@ -153,14 +158,16 @@ h2 { font-size: 32px; font-weight: 500; line-height: 1.25; letter-spacing: 0.04e
 .sub { margin-top: 16px; font-size: 14.5px; color: var(--olive); }
 
 /* 先上手:假浏览器窗口和任务清单 */
-.demo-host { min-width: 0; }
+/* 试用由 main.js 装进来:先按装好后的高度占住位置(窗口 680px;手机上侧边栏和网页上下排,至少约 1090px),下面的内容不会被推下去 */
+.demo-host { min-width: 0; min-height: 680px; }
+@media (max-width: 760px) { .demo-host { min-height: 1090px; } }
 .demo-host .sb-window { border-radius: 12px; box-shadow: var(--float); }
 .quests { margin-top: 40px; }
 .q-head { display: flex; align-items: baseline; gap: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); font-size: 15px; }
 .q-head b { font-weight: 500; }
 .q-count { font-family: var(--mono); font-size: 13px; letter-spacing: 0; color: var(--accent); }
 .q-done { color: var(--olive); font-size: 14px; }
-.q-reset { margin-left: auto; font-size: 13.5px; color: var(--stone); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.28em; transition: color 0.15s, text-decoration-color 0.15s; }
+.q-reset { margin-left: auto; font-size: 13.5px; color: var(--olive); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.28em; transition: color 0.15s, text-decoration-color 0.15s; }
 .q-reset:hover { color: var(--accent); text-decoration-color: currentColor; }
 .q-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 48px; }
 .q-item { position: relative; padding: 18px 0 18px 30px; border-bottom: 1px solid var(--line); transition: background 0.6s; }
@@ -186,7 +193,9 @@ h3 { margin-top: 10px; font-size: 22px; font-weight: 500; line-height: 1.45; let
 .more { margin-top: 18px; font-size: 14px; text-align: left; color: var(--ink-2); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--stone) 55%, transparent); text-decoration-thickness: 1px; text-underline-offset: 0.28em; transition: color 0.15s, text-decoration-color 0.15s; }
 .more:hover { color: var(--accent); text-decoration-color: currentColor; }
 .shot { border-radius: 10px; overflow: hidden; background: var(--ivory); box-shadow: var(--float); }
-.shot video { display: block; width: 100%; height: auto; }
+.shot video { display: block; width: 100%; height: auto; cursor: pointer; }
+/* 片段可以用 Tab 选中、空格暂停(main.js);外框会被 .shot 的圆角裁掉,画在里面 */
+.shot video:focus-visible { outline-offset: -3px; }
 
 /* 一行一条的清单:名字、一句话,行与行之间一条细线 */
 .rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 64px; border-top: 1px solid var(--line); }
@@ -194,7 +203,7 @@ h3 { margin-top: 10px; font-size: 22px; font-weight: 500; line-height: 1.45; let
 :root[data-lang="en"] .rows > div { grid-template-columns: 8.5em minmax(0, 1fr) auto; }
 .rows dt { font-weight: 500; }
 .rows dd { color: var(--olive); font-size: 14.5px; }
-.try { font-size: 13px; color: var(--stone); white-space: nowrap; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.28em; transition: color 0.15s, text-decoration-color 0.15s; }
+.try { font-size: 13px; color: var(--olive); white-space: nowrap; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.28em; transition: color 0.15s, text-decoration-color 0.15s; }
 .try:hover { color: var(--accent); text-decoration-color: currentColor; }
 .rows.perms > div, :root[data-lang="en"] .rows.perms > div { grid-template-columns: 9em minmax(0, 1fr); }
 .rows.perms dt { font-family: var(--mono); font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--ink-2); }
@@ -207,7 +216,7 @@ h3 { margin-top: 10px; font-size: 22px; font-weight: 500; line-height: 1.45; let
 .code code { padding: 0; background: none; font-size: inherit; white-space: pre; }
 .code i { font-style: normal; color: var(--stone); }
 .cmd { display: flex; align-items: baseline; gap: 20px; }
-.copy { font-family: var(--serif); font-size: 13px; color: var(--stone); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.28em; transition: color 0.15s, text-decoration-color 0.15s; }
+.copy { font-family: var(--serif); font-size: 13px; color: var(--olive); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.28em; transition: color 0.15s, text-decoration-color 0.15s; }
 .copy:hover { color: var(--accent); text-decoration-color: currentColor; }
 .notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px; margin-top: 48px; }
 .notes dt { font-size: 16px; font-weight: 500; }
@@ -216,7 +225,7 @@ h3 { margin-top: 10px; font-size: 22px; font-weight: 500; line-height: 1.45; let
 /* 快捷键 */
 .table { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 15px; }
-th { padding: 0 16px 12px 0; text-align: left; font-size: 12.5px; font-weight: 500; letter-spacing: 0.08em; color: var(--stone); border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { padding: 0 16px 12px 0; text-align: left; font-size: 12.5px; font-weight: 500; letter-spacing: 0.08em; color: var(--olive); border-bottom: 1px solid var(--line); white-space: nowrap; }
 td { padding: 14px 16px 14px 0; border-bottom: 1px solid var(--line); color: var(--olive); white-space: nowrap; }
 td:first-child { color: var(--ink); width: 38%; white-space: normal; }
 kbd { display: inline-block; padding: 1px 7px; border-radius: 4px; background: var(--sand); color: var(--ink-2); font-size: 12.5px; line-height: 1.7; white-space: nowrap; }

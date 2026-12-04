@@ -2,35 +2,35 @@
 <html lang="zh-CN">
 <head>
   <meta name="robots" content="noindex">
-  <script src="../demo/inject.js?v=3d68fb95" data-ctx="panel"></script>
+  <script src="../demo/inject.js?v=75cae85d" data-ctx="panel"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sweeping Monk</title>
-  <link rel="stylesheet" href="sidepanel.css?v=2b87e1f0">
+  <link rel="stylesheet" href="sidepanel.css?v=3bf51577">
   <!-- 侧边栏用到的模块一次性并行加载,而不是一层层发现后再加载;src/ 下新增模块时记得加上 -->
-  <link rel="modulepreload" href="src/dom.js?v=bf327012">
-  <link rel="modulepreload" href="src/drag.js?v=bf327012">
-  <link rel="modulepreload" href="src/events.js?v=bf327012">
-  <link rel="modulepreload" href="src/folders.js?v=bf327012">
-  <link rel="modulepreload" href="src/font.js?v=bf327012">
-  <link rel="modulepreload" href="src/groups.js?v=bf327012">
-  <link rel="modulepreload" href="src/history.js?v=bf327012">
-  <link rel="modulepreload" href="src/i18n.js?v=bf327012">
-  <link rel="modulepreload" href="src/items.js?v=bf327012">
-  <link rel="modulepreload" href="src/keys.js?v=bf327012">
-  <link rel="modulepreload" href="src/leaves.js?v=bf327012">
-  <link rel="modulepreload" href="src/locate.js?v=bf327012">
-  <link rel="modulepreload" href="src/logic.js?v=bf327012">
-  <link rel="modulepreload" href="src/menus.js?v=bf327012">
-  <link rel="modulepreload" href="src/protocol.js?v=bf327012">
-  <link rel="modulepreload" href="src/render.js?v=bf327012">
-  <link rel="modulepreload" href="src/restore.js?v=bf327012">
-  <link rel="modulepreload" href="src/spaces.js?v=bf327012">
-  <link rel="modulepreload" href="src/splits.js?v=bf327012">
-  <link rel="modulepreload" href="src/store.js?v=bf327012">
-  <link rel="modulepreload" href="src/tabs.js?v=bf327012">
-  <link rel="modulepreload" href="src/theme.js?v=bf327012">
-  <link rel="modulepreload" href="src/ui.js?v=bf327012">
+  <link rel="modulepreload" href="src/dom.js?v=8e21e59c">
+  <link rel="modulepreload" href="src/drag.js?v=8e21e59c">
+  <link rel="modulepreload" href="src/events.js?v=8e21e59c">
+  <link rel="modulepreload" href="src/folders.js?v=8e21e59c">
+  <link rel="modulepreload" href="src/font.js?v=8e21e59c">
+  <link rel="modulepreload" href="src/groups.js?v=8e21e59c">
+  <link rel="modulepreload" href="src/history.js?v=8e21e59c">
+  <link rel="modulepreload" href="src/i18n.js?v=8e21e59c">
+  <link rel="modulepreload" href="src/items.js?v=8e21e59c">
+  <link rel="modulepreload" href="src/keys.js?v=8e21e59c">
+  <link rel="modulepreload" href="src/leaves.js?v=8e21e59c">
+  <link rel="modulepreload" href="src/locate.js?v=8e21e59c">
+  <link rel="modulepreload" href="src/logic.js?v=8e21e59c">
+  <link rel="modulepreload" href="src/menus.js?v=8e21e59c">
+  <link rel="modulepreload" href="src/protocol.js?v=8e21e59c">
+  <link rel="modulepreload" href="src/render.js?v=8e21e59c">
+  <link rel="modulepreload" href="src/restore.js?v=8e21e59c">
+  <link rel="modulepreload" href="src/spaces.js?v=8e21e59c">
+  <link rel="modulepreload" href="src/splits.js?v=8e21e59c">
+  <link rel="modulepreload" href="src/store.js?v=8e21e59c">
+  <link rel="modulepreload" href="src/tabs.js?v=8e21e59c">
+  <link rel="modulepreload" href="src/theme.js?v=8e21e59c">
+  <link rel="modulepreload" href="src/ui.js?v=8e21e59c">
 </head>
 <body>
   <header>
@@ -62,7 +62,7 @@
       <button id="search-toggle" class="ghost" data-i18n-title="searchTip" title="搜索(/)">
         <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
       </button>
-      <button id="space-menu" class="ghost" data-i18n-title="spaceSettings" title="空间设置">
+      <button id="space-menu" class="ghost" data-i18n-title="spaceSettings" title="空间设置" commandfor="menu" command="toggle-popover" aria-haspopup="menu" aria-expanded="false">
         <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/></svg>
       </button>
     </div>
@@ -86,10 +86,13 @@
   <footer id="spaces"></footer>
 
   <div id="toast" hidden></div>
-  <div id="menu" hidden></div>
-  <dialog id="dlg"></dialog>
+  <!-- 读屏播报提示条的后备:不支持 document.ariaNotify 的浏览器(主页试用)写在这里(见 ui.js 的 toast) -->
+  <div id="announce" class="sr-only" role="status"></div>
+  <!-- 右键菜单(见 ui.js 的 showMenu):focusgroup 放在里层,放在 popover 本身上 Chromium 会丢掉键盘行为 -->
+  <div id="menu" popover="auto"><div focusgroup="menu nomemory"></div></div>
+  <dialog id="dlg" aria-labelledby="dlg-title"></dialog>
 
   <script src="boot.js?v=e8494b13"></script>
-  <script type="module" src="sidepanel.js?v=6f334648"></script>
+  <script type="module" src="sidepanel.js?v=733f5cb9"></script>
 </body>
 </html>
